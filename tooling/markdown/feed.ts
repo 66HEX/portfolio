@@ -1,3 +1,5 @@
+import { relative, resolve } from "node:path";
+import { portfolio } from "../../src/portfolio/config.ts";
 import type { Root } from "hast";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
@@ -51,4 +53,30 @@ export async function renderFeedHtml(markdown: string, articleUrl: string): Prom
     .process(markdown);
 
   return String(html);
+}
+
+/** Keep the reader-friendly fallback for MDX components while omitting executable MDX. */
+export function articleFeed() {
+  return async (
+    tree: Root,
+    file: { value: unknown; path: string; data: { astro?: { frontmatter?: Record<string, unknown> } } },
+  ) => {
+    const frontmatter = file.data.astro?.frontmatter;
+    if (!frontmatter?.published) return;
+    const slug = relative(resolve("src/portfolio/posts"), file.path)
+      .replaceAll("\\", "/")
+      .replace(/\.mdx$/, "");
+    let markdown = String(file.value);
+    const ranges: [number, number][] = [];
+    visit(tree, (node) => {
+      if (!["mdxjsEsm", "mdxFlowExpression", "mdxTextExpression"].includes(node.type)) return;
+      const start = node.position?.start.offset;
+      const end = node.position?.end.offset;
+      if (start !== undefined && end !== undefined) ranges.push([start, end]);
+    });
+    for (const [start, end] of ranges.reverse()) {
+      markdown = markdown.slice(0, start) + markdown.slice(end);
+    }
+    frontmatter.feedHtml = await renderFeedHtml(markdown, new URL(`/blog/${slug}`, portfolio.url).href);
+  };
 }

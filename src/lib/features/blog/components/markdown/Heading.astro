@@ -1,0 +1,35 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import HeadingAnchor from "../HeadingAnchor.svelte";
+
+type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+type Props = HTMLAttributes<"h1"> & { as: HeadingTag };
+const { as: Tag, id, class: className, ...attrs } = Astro.props;
+const sizes = {
+  h1: "text-xl [&_a]:text-xl [&_code]:text-lg",
+  h2: "text-lg [&_a]:text-lg [&_code]:text-base",
+  h3: "text-base [&_a]:text-base [&_code]:text-sm",
+  h4: "text-base [&_a]:text-base [&_code]:text-sm",
+  h5: "text-sm [&_a]:text-sm [&_code]:text-sm",
+  h6: "text-sm [&_a]:text-sm [&_code]:text-sm",
+};
+---
+
+<div
+  data-heading
+  class:list={["group/heading flex items-center gap-1", Tag === "h1" ? "mt-10" : Tag === "h2" ? "mt-8" : "mt-6"]}
+>
+  <Tag
+    id={id}
+    {...attrs}
+    class:list={[
+      "font-display min-w-0 scroll-m-24 font-medium",
+      Tag === "h6" ? "text-muted-foreground" : "text-foreground",
+      sizes[Tag],
+      className,
+    ]}
+  >
+    <slot />
+  </Tag>
+  {id && <HeadingAnchor id={id} client:idle />}
+</div>

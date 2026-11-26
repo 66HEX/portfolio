@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Tooltip from "$lib/components/ui/tooltip";
   import { onDestroy } from "svelte";
   import ActionTooltip from "$lib/components/action-tooltip/ActionTooltip.svelte";
   import CopyFeedbackIcon from "$lib/components/copy-feedback/CopyFeedbackIcon.svelte";
@@ -39,24 +40,26 @@
   onDestroy(() => clearTimeout(resetTimer));
 </script>
 
-<ActionTooltip
-  content={tooltipLabel}
-  contentStates={["Copy link to this section", "Section link copied", "Could not copy the section link"]}
-  disableCloseOnTriggerClick
->
-  {#snippet trigger({ props })}
-    <Button
-      {...props}
-      variant="ghost"
-      size="icon"
-      class="text-muted-foreground hover:text-foreground ms-1 align-middle opacity-0 transition-[opacity,color,background-color,box-shadow] duration-150 group-hover/heading:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none"
-      data-heading-anchor
-      data-copied={copied}
-      aria-label={tooltipLabel}
-      onclick={copyLink}
-    >
-      <CopyFeedbackIcon {copied} idleIcon={IconLink} />
-    </Button>
-  {/snippet}
-</ActionTooltip>
+<Tooltip.Provider delayDuration={350} skipDelayDuration={100}>
+  <ActionTooltip
+    content={tooltipLabel}
+    contentStates={["Copy link to this section", "Section link copied", "Could not copy the section link"]}
+    disableCloseOnTriggerClick
+  >
+    {#snippet trigger({ props })}
+      <Button
+        {...props}
+        variant="ghost"
+        size="icon"
+        class="text-muted-foreground hover:text-foreground ms-1 align-middle opacity-0 transition-[opacity,color,background-color,box-shadow] duration-150 group-hover/heading:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none"
+        data-heading-anchor
+        data-copied={copied}
+        aria-label={tooltipLabel}
+        onclick={copyLink}
+      >
+        <CopyFeedbackIcon {copied} idleIcon={IconLink} />
+      </Button>
+    {/snippet}
+  </ActionTooltip>
+</Tooltip.Provider>
 <span class="sr-only" role="status" aria-atomic="true">{announcement}</span>

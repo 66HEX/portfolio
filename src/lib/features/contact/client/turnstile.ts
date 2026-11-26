@@ -19,9 +19,6 @@ export type TurnstileApi = {
   remove: (widgetId: string) => void;
 };
 
-export const TURNSTILE_LAZY_ROOT_MARGIN = "320px 0px";
-export const TURNSTILE_LAZY_ANCHOR_SELECTOR = "[data-turnstile-lazy-anchor]";
-
 const TURNSTILE_SCRIPT_ID = "cf-turnstile-api-script";
 const TURNSTILE_SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 

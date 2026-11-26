@@ -8,8 +8,7 @@ import { readPosts } from "../scripts/content.ts";
 import { portfolioSchema } from "../scripts/validate.ts";
 import { portfolio } from "../src/portfolio/config.ts";
 import { postMetadataSchema, postSlugSchema, externalPostSchema } from "../src/lib/features/blog/schema.ts";
-import { compile } from "mdsvex";
-import { tableCellFormatter } from "../tooling/markdown/tables.js";
+import { unified } from "@astrojs/markdown-remark";
 import { highlightCode } from "../tooling/markdown/highlight.js";
 
 const metadata = { title: "Test", description: "Description", date: "2026-09-27" };
@@ -82,16 +81,16 @@ test("new code languages and unknown fences render without a global component re
   const code = 'print("<tag> {value} \\\\ pipe|here")';
   for (const lang of ["python", "rust", "text", "unknown-language"]) {
     const rendered = await highlightCode(code, lang);
-    assert.ok(rendered.startsWith("<Components.MarkdownPre"));
-    assert.ok(rendered.includes(`raw={${JSON.stringify(code)}}`));
+    assert.ok(rendered.startsWith("<pre"));
+    assert.ok(rendered.includes("--shiki-light"));
+    assert.ok(rendered.includes("--shiki-dark"));
     assert.ok(rendered.includes("line-number"));
     assert.equal(rendered.includes("globalThis"), false);
   }
 });
 
 test("markdown table inline code preserves literal pipes", async () => {
-  const compiled = await compile("| Expression |\n| --- |\n| `left\\|right` |", {
-    rehypePlugins: [tableCellFormatter],
-  });
-  assert.ok(compiled?.code.includes("left|right"));
+  const renderer = await unified().createMdxRenderer!({ syntaxHighlight: false }, { optimize: false });
+  const { code } = await renderer.process("| Expression |\n| --- |\n| `left\\|right` |", "post.mdx", {});
+  assert.ok(code.includes('children: "left|right"'));
 });

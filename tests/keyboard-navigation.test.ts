@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getContributionFocusIndex } from "../src/lib/features/github/utils/keyboard-navigation.ts";
+import { toDateKey, toStartOfDay } from "../src/lib/features/github/utils/contribution-logic.svelte.ts";
 import { getMarqueePhase } from "../src/lib/features/tweets/marquee.ts";
 
 test("contribution arrows follow visual days and weeks without wrapping at edges", () => {
@@ -41,5 +42,18 @@ test("both marquee directions preserve the visible cycle and keep the viewport f
       assert.ok(normalized <= 0);
       assert.ok(normalized + trackWidth >= viewportWidth, "the track must cover the far viewport edge");
     }
+  }
+});
+
+test("contribution calendar dates agree between the Worker and a browser west of UTC", () => {
+  const previousTimezone = process.env.TZ;
+  try {
+    for (const timezone of ["UTC", "America/Los_Angeles"]) {
+      process.env.TZ = timezone;
+      assert.equal(toDateKey(toStartOfDay("2026-03-08")), "2026-03-08");
+    }
+  } finally {
+    if (previousTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTimezone;
   }
 });

@@ -20,6 +20,7 @@
   import { onMount } from "svelte";
   import GitHubContributionGraph from "./GitHubContributionGraph.svelte";
   import * as Card from "$lib/components/ui/card";
+  import * as Tooltip from "$lib/components/ui/tooltip";
   import SectionBlock from "$lib/components/layout/SectionBlock.svelte";
   import CardWrapper from "$lib/components/layout/CardWrapper.svelte";
 
@@ -98,7 +99,9 @@
       class="has-[[data-scrollable]:focus-visible]:ring-ring/50 transition-shadow outline-none has-[[data-scrollable]:focus-visible]:ring-[3px] forced-colors:has-[[data-scrollable]:focus-visible]:outline-2 forced-colors:has-[[data-scrollable]:focus-visible]:outline-offset-2 forced-colors:has-[[data-scrollable]:focus-visible]:outline-[Highlight] forced-colors:has-[[data-scrollable]:focus-visible]:outline-solid"
     >
       <Card.Content>
-        <GitHubContributionGraph {username} data={contributionData} text={graphText} {loading} />
+        <Tooltip.Provider delayDuration={300} skipDelayDuration={300}>
+          <GitHubContributionGraph {username} data={contributionData} text={graphText} {loading} />
+        </Tooltip.Provider>
         {#if !apiConfigured}
           <p class="text-muted-foreground mt-2 text-base">
             {missingTokenMessage}

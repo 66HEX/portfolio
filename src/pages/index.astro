@@ -1,0 +1,113 @@
+---
+import { getSecret } from "astro:env/server";
+import Layout from "../layouts/Layout.astro";
+import HeroSection from "$lib/components/home/sections/HeroSection.svelte";
+import AboutSection from "$lib/components/home/sections/AboutSection.svelte";
+import ExperienceSection from "$lib/components/home/sections/ExperienceSection.svelte";
+import ProjectsSection from "$lib/components/home/sections/ProjectsSection.svelte";
+import RecognitionSection from "$lib/components/home/sections/RecognitionSection.svelte";
+import WritingSection from "$lib/components/home/sections/WritingSection.svelte";
+import TestimonialsSection from "$lib/components/home/sections/TestimonialsSection.svelte";
+import ContactSection from "$lib/components/home/sections/ContactSection.svelte";
+import FooterSection from "$lib/components/home/sections/FooterSection.svelte";
+import SectionSeparator from "$lib/components/layout/SectionSeparator.svelte";
+import GitHubActivityCard from "$lib/features/github/components/GitHubActivityCard.svelte";
+import { GITHUB_USERNAME, getGitHubContributions } from "$lib/features/github/server/contributions";
+import type { TweetData } from "$lib/features/tweets/types";
+import { getRecentWritingPosts } from "$lib/features/writing/server/posts";
+import { homepageContent as home } from "$lib/homepage";
+import { buildPersonJsonLd, buildSeoMeta, buildWebsiteJsonLd } from "$lib/seo/meta";
+import { portfolio, type SectionId } from "$portfolio/config";
+import tweetsCache from "$portfolio/cache/tweets.json";
+
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
+
+const sections = portfolio.sections;
+const githubToken = sections.includes("github") ? getSecret("GITHUB_TOKEN") : undefined;
+const [writing, contributions] = await Promise.all([
+  sections.includes("writing") ? getRecentWritingPosts() : [],
+  sections.includes("github") ? getGitHubContributions(fetch, githubToken) : null,
+]);
+const turnstileSiteKey = sections.includes("contact") ? (getSecret("PUBLIC_TURNSTILE_SITE_KEY")?.trim() ?? "") : "";
+
+const cachedTweets = new Map((tweetsCache as TweetData[]).map((tweet) => [tweet.id_str, tweet]));
+const testimonials = sections.includes("testimonials")
+  ? home.testimonials.tweetIds.flatMap((id) => {
+      const tweet = cachedTweets.get(id);
+      if (!tweet) return [];
+      const { id_str, text, user } = tweet;
+      return [
+        {
+          id_str,
+          text,
+          user: {
+            id_str: user.id_str,
+            name: user.name,
+            screen_name: user.screen_name,
+            profile_image_url_https: user.profile_image_url_https,
+            verified: user.verified,
+            is_blue_verified: user.is_blue_verified,
+          },
+        },
+      ];
+    })
+  : [];
+const visible: Record<SectionId, boolean> = {
+  about: home.about.items.length > 0,
+  github: true,
+  experience: home.experience.items.length > 0,
+  testimonials: testimonials.length > 0,
+  projects: home.projects.items.length > 0,
+  recognition: home.recognition.items.length > 0,
+  writing: writing.length > 0,
+  contact: true,
+};
+
+const seo = buildSeoMeta({
+  ...home.seo,
+  image: home.site.defaultOgImage,
+  currentUrl: Astro.url,
+});
+---
+
+<Layout {seo} jsonLd={[buildWebsiteJsonLd(Astro.url), buildPersonJsonLd(Astro.url)]}>
+  <div class="w-full" data-portfolio-home>
+    <HeroSection client:load hero={home.hero} profile={home.profile} />
+    {sections
+      .filter((section) => visible[section])
+      .map((section) => (
+        <>
+          <SectionSeparator />
+          {section === "about" && <AboutSection content={home.about} />}
+          {section === "github" && (
+            <GitHubActivityCard
+              client:visible
+              username={GITHUB_USERNAME}
+              contributions={contributions ?? undefined}
+              apiConfigured={Boolean(githubToken)}
+              missingTokenMessage={home.githubCard.missingTokenMessage}
+              graphText={home.githubCard.graphText}
+            />
+          )}
+          {section === "experience" && <ExperienceSection content={home.experience} />}
+          {section === "testimonials" && (
+            <TestimonialsSection
+              client:visible={{ rootMargin: "160px" }}
+              title={home.testimonials.title}
+              items={testimonials}
+            />
+          )}
+          {section === "projects" && <ProjectsSection content={home.projects} />}
+          {section === "recognition" && <RecognitionSection content={home.recognition} />}
+          {section === "writing" && <WritingSection posts={writing} content={home.writing} />}
+          {section === "contact" && (
+            <ContactSection client:visible={{ rootMargin: "320px" }} content={home.contact} {turnstileSiteKey} />
+          )}
+        </>
+      ))}
+    <SectionSeparator />
+    <FooterSection content={home.footer} />
+  </div>
+</Layout>

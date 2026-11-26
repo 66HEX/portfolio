@@ -1,8 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { resolve } from "$app/paths";
   import { Button, type ButtonVariant } from "$lib/components/ui/button";
-  import ActionTooltip from "$lib/components/action-tooltip/ActionTooltip.svelte";
 
   type Props = {
     href: string;
@@ -27,24 +25,18 @@
     tabindex,
     variant = "outline",
   }: Props = $props();
-
-  const linkHref = $derived(href.startsWith("http") || href.startsWith("mailto:") ? href : resolve(href as "/"));
 </script>
 
-<ActionTooltip content={tooltip} sideOffset={6}>
-  {#snippet trigger({ props })}
-    <Button
-      {...props}
-      href={linkHref}
-      {target}
-      {rel}
-      {tabindex}
-      aria-label={ariaLabel}
-      {variant}
-      size="icon"
-      class={className}
-    >
-      {@render children?.()}
-    </Button>
-  {/snippet}
-</ActionTooltip>
+<Button
+  {href}
+  {target}
+  {rel}
+  {tabindex}
+  aria-label={ariaLabel}
+  data-link-tooltip={tooltip}
+  {variant}
+  size="icon"
+  class={className}
+>
+  {@render children?.()}
+</Button>

@@ -1,0 +1,30 @@
+/*
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com https://api.github.com https://api.resend.com; frame-src https://challenges.cloudflare.com; form-action 'self'; upgrade-insecure-requests
+
+/og
+  Content-Type: image/png
+  Cache-Control: public, max-age=3600
+
+/blog/og/*
+  Content-Type: image/png
+  Cache-Control: public, max-age=3600
+
+/blog/raw/*
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=60
+  X-Robots-Tag: noindex, nofollow
+
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400
+
+/images/blog/*
+  Accept-Ranges: bytes

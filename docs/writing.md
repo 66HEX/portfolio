@@ -8,9 +8,9 @@ Use `pnpm post:new "Article title"`. Optional flags:
 pnpm post:new "Designing a shader" --slug graphics/my-shader --date 2026-09-27
 ```
 
-The result is `src/portfolio/posts/graphics/my-shader.svx`, served at `/blog/graphics/my-shader`. The CLI generates a safe slug from a title, creates parent folders and refuses to overwrite a file. For titles outside the Latin alphabet, supply a lowercase ASCII slug yourself.
+The result is `src/portfolio/posts/graphics/my-shader.mdx`, served at `/blog/graphics/my-shader`. The CLI generates a safe slug from a title, creates parent folders and refuses to overwrite a file. For titles outside the Latin alphabet, supply a lowercase ASCII slug yourself.
 
-You can also create a `.svx` file manually:
+You can also create a `.mdx` file manually:
 
 ```yaml
 ---
@@ -26,11 +26,11 @@ published: false
 
 `title`, `description` and a real `YYYY-MM-DD` date are required. Quote dates. `tags` defaults to `[]`; `published` defaults to `false`. The filename determines the URL. Slugs use lowercase words separated by hyphens; nested directories are supported. The first path segment cannot be `raw` or `og`, because those are reserved endpoints.
 
-`layout: docs` is supported for existing content but unnecessary: the article layout is the default. It supplies the page title, description, tags, SEO, footer and component styling. Start the article body at `##` to avoid repeating its title.
+The Astro article route applies the shared layout to every MDX entry. It supplies the page title, description, tags, SEO, footer and component styling. Start the article body at `##` to avoid repeating its title.
 
 ## Drafts and publishing
 
-Run `pnpm dev` and open the draft URL directly. Drafts show a preview badge and use `noindex` plus `no-store`; they stay out of Writing, RSS, sitemap, raw Markdown and OG endpoints. Production article routes return 404 for drafts, and production browser bundles import only published article components.
+Run `pnpm dev` and open the draft URL directly. Drafts show a preview badge and use `noindex` plus `no-store`; they stay out of Writing, RSS, sitemap, raw Markdown and OG endpoints. The production build generates HTML pages for published posts only.
 
 Before publishing:
 
@@ -41,7 +41,7 @@ Before publishing:
 
 There is no scheduled publishing: a future date affects ordering, while `published` controls availability. Removing a post changes its URL to a 404; add an explicit redirect if you need to preserve inbound links after a rename. Drafts are still source files in your repository, so do not store secrets in them.
 
-## Markdown and Svelte
+## MDX and Svelte islands
 
 The renderer supports headings H1–H6 with copy-link actions, paragraphs, bold/italic text, links, images, quotes, horizontal rules, ordered/unordered/nested lists, task lists, tables and fenced code. Long code and tables use the existing scroll areas and card focus styles.
 
@@ -51,12 +51,10 @@ Fenced code accepts Shiki's bundled languages and aliases, including `ts`, `svel
 
 Tables use normal Markdown alignment syntax (`:---`, `:---:`, `---:`). Escape literal cell pipes with `\|`, including inside inline code; they remain one code expression.
 
-Custom Svelte components can be imported in an article's instance script:
+Import Svelte components at the top of the MDX body. Astro renders them to HTML by default. Add `client:visible` for a component that needs browser events when it enters the viewport, or `client:load` for an immediately interactive control.
 
-```svelte
-<script>
-  import { Steps, Step } from "$lib/features/blog/components/markdown";
-</script>
+```mdx
+import { Steps, Step } from "$lib/features/blog/components/markdown";
 
 <Steps>
   <Step title="Install">
@@ -68,7 +66,7 @@ Custom Svelte components can be imported in an article's instance script:
 </Steps>
 ```
 
-Use blank lines when placing Markdown inside component tags. HTML content, Svelte expressions and imports are executable source; write articles from trusted authors, just like other code in this repository. In prose, escape literal `{` and `}` when mdsvex would interpret them as Svelte expressions. Fenced code handles them automatically.
+Use blank lines when placing Markdown inside component tags. MDX expressions and imports are executable source. Write articles from trusted authors, just like other code in this repository. Wrap literal braces in backticks when MDX would interpret them as expressions. Fenced code handles them automatically.
 
 ## External publications
 

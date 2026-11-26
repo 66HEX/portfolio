@@ -184,7 +184,3 @@ export function buildBlogPostingJsonLd(input: BlogPostingJsonLdInput) {
 export function toJsonLdString(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
-
-export function toJsonLdScript(data: unknown): string {
-  return `<script type="application/ld+json">${toJsonLdString(data)}</script>`;
-}

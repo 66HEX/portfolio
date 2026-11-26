@@ -1,7 +1,6 @@
 <script lang="ts">
   import SectionBlock from "../../layout/SectionBlock.svelte";
   import type { AboutListItem, AboutNode } from "$lib/homepage";
-  import { resolve } from "$app/paths";
   type Props = {
     content: {
       items: AboutListItem[];
@@ -17,25 +16,14 @@
   {:else if node.type === "highlight"}
     <span class="text-foreground font-medium">{node.text}</span>
   {:else if node.type === "link"}
-    {#if node.href.startsWith("http") || node.href.startsWith("mailto")}
-      <a
-        href={node.href}
-        target="_blank"
-        rel="external noreferrer"
-        class="text-foreground focus-visible:ring-ring/50 focus-visible:ring-offset-background rounded-xs font-medium underline decoration-dotted underline-offset-2 transition-[opacity,box-shadow] duration-150 ease-out outline-none hover:opacity-80 focus-visible:ring-3 focus-visible:ring-offset-2 motion-reduce:transition-none"
-      >
-        {node.text}
-      </a>
-    {:else}
-      <a
-        href={resolve(node.href as "/")}
-        target="_blank"
-        rel="noreferrer"
-        class="text-foreground focus-visible:ring-ring/50 focus-visible:ring-offset-background rounded-xs font-medium underline decoration-dotted underline-offset-2 transition-[opacity,box-shadow] duration-150 ease-out outline-none hover:opacity-80 focus-visible:ring-3 focus-visible:ring-offset-2 motion-reduce:transition-none"
-      >
-        {node.text}
-      </a>
-    {/if}
+    <a
+      href={node.href}
+      target="_blank"
+      rel={node.href.startsWith("http") || node.href.startsWith("mailto") ? "external noreferrer" : "noreferrer"}
+      class="text-foreground focus-visible:ring-ring/50 focus-visible:ring-offset-background rounded-xs font-medium underline decoration-dotted underline-offset-2 transition-[opacity,box-shadow] duration-150 ease-out outline-none hover:opacity-80 focus-visible:ring-3 focus-visible:ring-offset-2 motion-reduce:transition-none"
+    >
+      {node.text}
+    </a>
   {/if}
 {/snippet}
 

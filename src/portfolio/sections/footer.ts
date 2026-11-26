@@ -8,6 +8,6 @@ export const footerData: Pick<HomepageContent, "footer"> = {
     description: "Available for product design and front-end engineering projects.",
     socialLinks: socialLinks,
     copyrightName: portfolio.name,
-    copyrightSuffix: "Crafted with SvelteKit.",
+    copyrightSuffix: "Crafted with Astro and Svelte.",
   },
 };

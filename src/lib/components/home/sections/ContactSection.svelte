@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { env as publicEnv } from "$env/dynamic/public";
   import IconRenderer from "$lib/components/icons/IconRenderer.svelte";
   import { IconCheck, IconClose, IconSend, IconWarningCircle } from "$lib/components/icons/data";
   import { onMount } from "svelte";
@@ -8,8 +7,6 @@
   import {
     loadTurnstileApi,
     renderTurnstileWidget,
-    TURNSTILE_LAZY_ANCHOR_SELECTOR,
-    TURNSTILE_LAZY_ROOT_MARGIN,
     type TurnstileApi,
     type TurnstileTheme,
   } from "$lib/features/contact/client/turnstile";
@@ -32,13 +29,13 @@
 
   type Props = {
     content: HomepageContent["contact"];
+    turnstileSiteKey: string;
   };
 
   type SubmitFeedback = "idle" | "success" | "error";
 
-  const turnstileSiteKey = publicEnv.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
-
-  let { content }: Props = $props();
+  let { content, turnstileSiteKey }: Props = $props();
+  let mounted = $state(false);
 
   let pending = $state(false);
   let form = $state(createEmptyContactForm());
@@ -52,7 +49,6 @@
   let turnstileContainer: HTMLDivElement | null = null;
   let turnstileWidgetId: string | null = null;
   let turnstileApi: TurnstileApi | null = null;
-  let turnstileInitStarted = false;
   let mountedTurnstileTheme: TurnstileTheme | null = null;
   let feedbackResetTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -159,13 +155,13 @@
   }
 
   onMount(() => {
+    mounted = true;
     if (turnstileSiteKey.length === 0) {
       setTurnstileError("Anti-bot verification is not configured.");
       return;
     }
 
     let active = true;
-    let observer: IntersectionObserver | null = null;
     let themeObserver: MutationObserver | null = null;
 
     const syncTurnstileTheme = (): void => {
@@ -182,12 +178,6 @@
     };
 
     const initTurnstile = async (): Promise<void> => {
-      if (turnstileInitStarted) {
-        return;
-      }
-
-      turnstileInitStarted = true;
-
       try {
         turnstileApi = await loadTurnstileApi();
         if (!active) {
@@ -208,30 +198,7 @@
       }
     };
 
-    const requestTurnstileInit = (): void => {
-      void initTurnstile();
-    };
-
-    const lazyAnchor = document.querySelector<HTMLElement>(TURNSTILE_LAZY_ANCHOR_SELECTOR);
-
-    if (typeof IntersectionObserver === "undefined" || !lazyAnchor) {
-      requestTurnstileInit();
-    } else {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting || entry.intersectionRatio > 0)) {
-            return;
-          }
-
-          observer?.disconnect();
-          observer = null;
-          requestTurnstileInit();
-        },
-        { rootMargin: TURNSTILE_LAZY_ROOT_MARGIN },
-      );
-
-      observer.observe(lazyAnchor);
-    }
+    void initTurnstile();
 
     if (typeof MutationObserver !== "undefined") {
       themeObserver = new MutationObserver(() => {
@@ -245,7 +212,6 @@
 
     return () => {
       active = false;
-      observer?.disconnect();
       themeObserver?.disconnect();
       if (turnstileApi && turnstileWidgetId) {
         turnstileApi.remove(turnstileWidgetId);
@@ -328,196 +294,201 @@
   {/if}
 {/snippet}
 
-<SectionBlock title={content.title}>
-  <CardWrapper>
-    <Card.Root>
-      <Card.Content>
-        <form class="flex flex-col gap-3" data-turnstile-lazy-anchor novalidate onsubmit={handleSubmit}>
-          <Input
-            type="text"
-            name="website"
-            class="pointer-events-none absolute h-0 w-0 border-0 p-0 opacity-0"
-            tabindex={-1}
-            autocomplete="off"
-            bind:value={form.website}
-            aria-hidden="true"
-          />
+<Tooltip.Provider delayDuration={300} skipDelayDuration={300}>
+  <SectionBlock title={content.title}>
+    <CardWrapper>
+      <Card.Root>
+        <Card.Content>
+          <form class="flex flex-col gap-3" method="post" novalidate onsubmit={handleSubmit}>
+            <Input
+              type="text"
+              name="website"
+              class="pointer-events-none absolute h-0 w-0 border-0 p-0 opacity-0"
+              tabindex={-1}
+              autocomplete="off"
+              bind:value={form.website}
+              aria-hidden="true"
+            />
 
-          <div class="flex flex-col gap-2">
-            <Label for="contact-name" class="text-muted-foreground text-xs leading-none font-medium">
-              {content.form.nameLabel}
-            </Label>
-            <div class="relative">
-              <Input
-                id="contact-name"
-                type="text"
-                name="name"
-                autocomplete="name"
-                class="h-8 pr-9 text-sm"
-                placeholder="Jane Smith"
-                minlength={2}
-                maxlength={80}
-                required
-                aria-invalid={Boolean(fieldErrors.name)}
-                aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
-                oninput={() => clearFieldError("name")}
-                bind:value={form.name}
-              />
-              {@render fieldErrorIndicator(fieldErrors.name, "center")}
-            </div>
-            {#if fieldErrors.name}
-              <p
-                id="contact-name-error"
-                class="text-destructive text-xs [@media(hover:hover)_and_(pointer:fine)]:sr-only"
-              >
-                {fieldErrors.name}
-              </p>
-            {/if}
-          </div>
-
-          <div class="flex flex-col gap-2">
-            <Label for="contact-email" class="text-muted-foreground text-xs leading-none font-medium">
-              {content.form.emailLabel}
-            </Label>
-            <div class="relative">
-              <Input
-                id="contact-email"
-                type="email"
-                name="email"
-                autocomplete="email"
-                class="h-8 pr-9 text-sm"
-                placeholder="jane@company.com"
-                maxlength={160}
-                required
-                aria-invalid={Boolean(fieldErrors.email)}
-                aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
-                oninput={() => clearFieldError("email")}
-                bind:value={form.email}
-              />
-              {@render fieldErrorIndicator(fieldErrors.email, "center")}
-            </div>
-            {#if fieldErrors.email}
-              <p
-                id="contact-email-error"
-                class="text-destructive text-xs [@media(hover:hover)_and_(pointer:fine)]:sr-only"
-              >
-                {fieldErrors.email}
-              </p>
-            {/if}
-          </div>
-
-          <div class="flex flex-col gap-2">
-            <Label for="contact-subject" class="text-muted-foreground text-xs leading-none font-medium">
-              {content.form.subjectLabel}
-            </Label>
-            <div class="relative">
-              <Input
-                id="contact-subject"
-                type="text"
-                name="subject"
-                class="h-8 pr-9 text-sm"
-                placeholder="New landing page for SaaS product"
-                minlength={3}
-                maxlength={140}
-                required
-                aria-invalid={Boolean(fieldErrors.subject)}
-                aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined}
-                oninput={() => clearFieldError("subject")}
-                bind:value={form.subject}
-              />
-              {@render fieldErrorIndicator(fieldErrors.subject, "center")}
-            </div>
-            {#if fieldErrors.subject}
-              <p
-                id="contact-subject-error"
-                class="text-destructive text-xs [@media(hover:hover)_and_(pointer:fine)]:sr-only"
-              >
-                {fieldErrors.subject}
-              </p>
-            {/if}
-          </div>
-
-          <div class="flex flex-col gap-2">
-            <Label for="contact-message" class="text-muted-foreground text-xs leading-none font-medium">
-              {content.form.messageLabel}
-            </Label>
-            <div class="relative">
-              <Textarea
-                id="contact-message"
-                name="message"
-                class="min-h-30 resize-y pr-9"
-                placeholder="Briefly describe your project, scope, and timeline."
-                minlength={20}
-                maxlength={3000}
-                required
-                aria-invalid={Boolean(fieldErrors.message)}
-                aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
-                oninput={() => clearFieldError("message")}
-                bind:value={form.message}
-              />
-              {@render fieldErrorIndicator(fieldErrors.message, "top")}
-            </div>
-            {#if fieldErrors.message}
-              <p
-                id="contact-message-error"
-                class="text-destructive text-xs [@media(hover:hover)_and_(pointer:fine)]:sr-only"
-              >
-                {fieldErrors.message}
-              </p>
-            {/if}
-          </div>
-
-          <div
-            class="relative z-20 mt-1 flex flex-col items-center gap-2 overflow-hidden rounded-md p-px shadow-xs [--hit-area-height:32px]"
-          >
-            {@render fieldErrorIndicator(turnstileError || undefined, "top")}
-            <div class="turnstile-clip relative h-15 w-full overflow-hidden rounded-[7px]">
-              <div
-                class="turnstile-layer mt-2.5 flex h-full w-full items-end justify-center [&>*:first-child]:w-full"
-                bind:this={turnstileContainer}
-              ></div>
-              <div class="bg-foreground dark:bg-background pointer-events-none absolute inset-0 mix-blend-color"></div>
-            </div>
-          </div>
-
-          <div class="mt-1 flex flex-col gap-2">
-            <Button type="submit" size="lg" class="w-full text-sm" disabled={pending}>
-              <span class="inline-flex" aria-hidden="true">
-                <IconRenderer
-                  icon={submitFeedback === "success" ? IconCheck : submitFeedback === "error" ? IconClose : IconSend}
-                  size={16}
+            <div class="flex flex-col gap-2">
+              <Label for="contact-name" class="text-muted-foreground text-xs leading-none font-medium">
+                {content.form.nameLabel}
+              </Label>
+              <div class="relative">
+                <Input
+                  id="contact-name"
+                  type="text"
+                  name="name"
+                  autocomplete="name"
+                  class="h-8 pr-9 text-sm"
+                  placeholder="Jane Smith"
+                  minlength={2}
+                  maxlength={80}
+                  required
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={fieldErrors.name ? "contact-name-error" : undefined}
+                  oninput={() => clearFieldError("name")}
+                  bind:value={form.name}
                 />
-              </span>
-              <span>
-                {pending
-                  ? content.form.sendingLabel
-                  : submitFeedback === "success"
-                    ? content.form.sentLabel
-                    : submitFeedback === "error"
-                      ? content.form.retryLabel
-                      : content.form.submitLabel}
-              </span>
-            </Button>
+                {@render fieldErrorIndicator(fieldErrors.name, "center")}
+              </div>
+              {#if fieldErrors.name}
+                <p
+                  id="contact-name-error"
+                  class="text-destructive text-xs [@media(hover:hover)_and_(pointer:fine)]:sr-only"
+                >
+                  {fieldErrors.name}
+                </p>
+              {/if}
+            </div>
 
-            <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{successAnnouncement}</p>
-            <p
-              class="text-destructive text-xs empty:sr-only [@media(hover:hover)_and_(pointer:fine)]:sr-only"
-              role="alert"
-              aria-live="assertive"
-              aria-atomic="true"
+            <div class="flex flex-col gap-2">
+              <Label for="contact-email" class="text-muted-foreground text-xs leading-none font-medium">
+                {content.form.emailLabel}
+              </Label>
+              <div class="relative">
+                <Input
+                  id="contact-email"
+                  type="email"
+                  name="email"
+                  autocomplete="email"
+                  class="h-8 pr-9 text-sm"
+                  placeholder="jane@company.com"
+                  maxlength={160}
+                  required
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? "contact-email-error" : undefined}
+                  oninput={() => clearFieldError("email")}
+                  bind:value={form.email}
+                />
+                {@render fieldErrorIndicator(fieldErrors.email, "center")}
+              </div>
+              {#if fieldErrors.email}
+                <p
+                  id="contact-email-error"
+                  class="text-destructive text-xs [@media(hover:hover)_and_(pointer:fine)]:sr-only"
+                >
+                  {fieldErrors.email}
+                </p>
+              {/if}
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <Label for="contact-subject" class="text-muted-foreground text-xs leading-none font-medium">
+                {content.form.subjectLabel}
+              </Label>
+              <div class="relative">
+                <Input
+                  id="contact-subject"
+                  type="text"
+                  name="subject"
+                  class="h-8 pr-9 text-sm"
+                  placeholder="New landing page for SaaS product"
+                  minlength={3}
+                  maxlength={140}
+                  required
+                  aria-invalid={Boolean(fieldErrors.subject)}
+                  aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined}
+                  oninput={() => clearFieldError("subject")}
+                  bind:value={form.subject}
+                />
+                {@render fieldErrorIndicator(fieldErrors.subject, "center")}
+              </div>
+              {#if fieldErrors.subject}
+                <p
+                  id="contact-subject-error"
+                  class="text-destructive text-xs [@media(hover:hover)_and_(pointer:fine)]:sr-only"
+                >
+                  {fieldErrors.subject}
+                </p>
+              {/if}
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <Label for="contact-message" class="text-muted-foreground text-xs leading-none font-medium">
+                {content.form.messageLabel}
+              </Label>
+              <div class="relative">
+                <Textarea
+                  id="contact-message"
+                  name="message"
+                  class="min-h-30 resize-y pr-9"
+                  placeholder="Briefly describe your project, scope, and timeline."
+                  minlength={20}
+                  maxlength={3000}
+                  required
+                  aria-invalid={Boolean(fieldErrors.message)}
+                  aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
+                  oninput={() => clearFieldError("message")}
+                  bind:value={form.message}
+                />
+                {@render fieldErrorIndicator(fieldErrors.message, "top")}
+              </div>
+              {#if fieldErrors.message}
+                <p
+                  id="contact-message-error"
+                  class="text-destructive text-xs [@media(hover:hover)_and_(pointer:fine)]:sr-only"
+                >
+                  {fieldErrors.message}
+                </p>
+              {/if}
+            </div>
+
+            <div
+              class="relative z-20 mt-1 flex flex-col items-center gap-2 overflow-hidden rounded-md p-px shadow-xs [--hit-area-height:32px]"
             >
-              {errorAnnouncement}
-            </p>
+              {@render fieldErrorIndicator(turnstileError || undefined, "top")}
+              <div class="turnstile-clip relative h-15 w-full overflow-hidden rounded-[7px]">
+                <div
+                  class="turnstile-layer mt-2.5 flex h-full w-full items-end justify-center [&>*:first-child]:w-full"
+                  bind:this={turnstileContainer}
+                ></div>
+                <div
+                  class="bg-foreground dark:bg-background pointer-events-none absolute inset-0 mix-blend-color"
+                ></div>
+              </div>
+            </div>
 
-            <p class="text-muted-foreground text-center text-xs tracking-normal text-balance">
-              {content.form.privacyNote}
-            </p>
-          </div>
-        </form>
-      </Card.Content>
-    </Card.Root>
-  </CardWrapper>
-</SectionBlock>
+            <div class="mt-1 flex flex-col gap-2">
+              <Button type="submit" size="lg" class="w-full text-sm" disabled={!mounted || pending}>
+                <span class="inline-flex" aria-hidden="true">
+                  <IconRenderer
+                    icon={submitFeedback === "success" ? IconCheck : submitFeedback === "error" ? IconClose : IconSend}
+                    size={16}
+                  />
+                </span>
+                <span>
+                  {pending
+                    ? content.form.sendingLabel
+                    : submitFeedback === "success"
+                      ? content.form.sentLabel
+                      : submitFeedback === "error"
+                        ? content.form.retryLabel
+                        : content.form.submitLabel}
+                </span>
+              </Button>
+
+              <noscript>Enable JavaScript to send a message.</noscript>
+              <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{successAnnouncement}</p>
+              <p
+                class="text-destructive text-xs empty:sr-only [@media(hover:hover)_and_(pointer:fine)]:sr-only"
+                role="alert"
+                aria-live="assertive"
+                aria-atomic="true"
+              >
+                {errorAnnouncement}
+              </p>
+
+              <p class="text-muted-foreground text-center text-xs tracking-normal text-balance">
+                {content.form.privacyNote}
+              </p>
+            </div>
+          </form>
+        </Card.Content>
+      </Card.Root>
+    </CardWrapper>
+  </SectionBlock>
+</Tooltip.Provider>
 
 <style>
   @media (prefers-reduced-motion: no-preference) {

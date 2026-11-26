@@ -1,0 +1,37 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { Root as Card } from "$lib/components/ui/card";
+import { ScrollArea } from "$lib/components/ui/scroll-area";
+import MarkdownCardWrapper from "./MarkdownCardWrapper.svelte";
+
+type Props = HTMLAttributes<"table">;
+const { class: className, ...attrs } = Astro.props;
+---
+
+<MarkdownCardWrapper class="my-8">
+  <Card class="has-[[data-scrollable]:focus-visible]:ring-ring/50 gap-0 py-0 transition-shadow outline-none has-[[data-scrollable]:focus-visible]:ring-[3px] forced-colors:has-[[data-scrollable]:focus-visible]:outline-2 forced-colors:has-[[data-scrollable]:focus-visible]:outline-offset-2 forced-colors:has-[[data-scrollable]:focus-visible]:outline-[Highlight] forced-colors:has-[[data-scrollable]:focus-visible]:outline-solid">
+    <ScrollArea
+      client:visible
+      orientation="horizontal"
+      focusableWhenScrollable
+      fadeHorizontalEdges
+      class="min-w-0"
+      viewportProps={{
+        role: "region",
+        "aria-label": "Scrollable table",
+        class: "focus-visible:ring-0 focus-visible:outline-none",
+      }}
+    >
+      <table
+        {...attrs}
+        data-slot="table"
+        class:list={[
+          "w-full caption-bottom text-sm [&_code]:text-xs [&_tr]:border-b [&_tr]:transition-colors [&_tr]:hover:bg-muted/50 [&_tbody_tr:last-child]:border-0 [&_th]:h-10 [&_th]:font-medium [&_th]:text-foreground [&_th:not([align])]:text-left [&_:is(td,th)]:px-4 [&_:is(td,th)]:py-2 [&_:is(td,th)]:align-middle [&_:is(td,th)]:whitespace-nowrap",
+          className,
+        ]}
+      >
+        <slot />
+      </table>
+    </ScrollArea>
+  </Card>
+</MarkdownCardWrapper>

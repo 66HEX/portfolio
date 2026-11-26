@@ -1,0 +1,14 @@
+---
+import Pre from "./Pre.svelte";
+
+interface Props {
+  raw?: string;
+  html?: string;
+  language?: string;
+}
+const { raw, html, language } = Astro.props;
+---
+
+<Pre code={raw} data-language={language} client:visible>
+  {html ? <Fragment set:html={html} /> : <pre><slot /></pre>}
+</Pre>

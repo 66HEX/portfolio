@@ -2,15 +2,14 @@
  * Capture the existing homepage shader with an OG-specific camera and soft mask.
  * Start `pnpm dev`, then run:
  * node scripts/render-og-keyboard.mjs [absolute path to playwright/index.mjs]
- * Playwright is an authoring-only prerequisite, not a production dependency.
  * The original Blender asset and its render script are kept as an alternative.
  */
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { mkdir } from "node:fs/promises";
 
-const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : "playwright");
-const origin = process.env.OG_CAPTURE_ORIGIN ?? "http://localhost:5173";
+const { chromium } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : "@playwright/test");
+const origin = process.env.OG_CAPTURE_ORIGIN ?? "http://localhost:4321";
 
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--enable-unsafe-webgpu"] });
 try {
@@ -22,48 +21,16 @@ try {
   await page.addInitScript(() => localStorage.setItem("theme", "dark"));
   await page.goto(origin, { waitUntil: "domcontentloaded" });
   const backgroundColor = await page.evaluate(async () => {
-    const { mount } = await import("/node_modules/.vite/deps/svelte.js");
-    await import("/node_modules/.vite/deps/pixi__js_unsafe-eval.js");
-    const { default: Keyboard } = await import("/src/lib/features/hero/components/KeycapLogo.svelte");
-    const { portfolio } = await import("/src/portfolio/config.ts");
-    const { cssColorToHex } = await import("/src/lib/utils/color.ts");
-    const styles = getComputedStyle(document.documentElement);
-    const colors = {
-      backgroundColor: cssColorToHex(styles.getPropertyValue("--background"), "#161619"),
-      keyColor: cssColorToHex(styles.getPropertyValue("--card-dark"), "#1c1c1f"),
-      logoColor: cssColorToHex(styles.getPropertyValue("--primary"), "#9084ff"),
-      legendColor: "#ffffff",
-      lightColor: "#ffffff",
-    };
-    const target = document.createElement("div");
-    target.id = "og-keyboard-capture";
-    target.style.cssText = "position:fixed;inset:0;width:1200px;height:630px;z-index:2147483647;background:#161619";
-    document.body.append(target);
-    mount(Keyboard, {
-      target,
-      props: {
-        ...portfolio.hero.shader,
-        ...colors,
-        scale: 0.8,
-        offsetX: 0.26,
-        offsetY: 0,
-        panX: 0,
-        panY: 0,
-        interactive: false,
-        maxDpr: 1,
-        onReady: () => {
-          target.dataset.ready = "true";
-        },
-        onError: (error) => {
-          target.dataset.error = error.message;
-        },
-      },
-    });
-    return colors.backgroundColor;
+    // The dev server resolves this entry's Svelte and Pixi imports, including
+    // any optimized dependencies used by the currently running Astro version.
+    const entry = new URL("/scripts/render-og-keyboard.client.ts", location.href);
+    /** @type {typeof import("./render-og-keyboard.client.ts")} */
+    const { mountCapture } = await import(entry.href);
+    return mountCapture();
   });
   await page.waitForFunction(
     () => {
-      const state = document.querySelector("#og-keyboard-capture")?.dataset;
+      const state = document.getElementById("og-keyboard-capture")?.dataset;
       return state?.ready || state?.error;
     },
     undefined,
@@ -75,6 +42,7 @@ try {
 
   // A broad elliptical falloff follows the key rather than revealing the image
   // behind a vertical curtain. The top/bottom tapers only close the canvas edges.
+  /** @param {number} start @param {number} end @param {number} value */
   const smooth = (start, end, value) => {
     const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
     return t * t * t * (t * (t * 6 - 15) + 10);
@@ -96,15 +64,15 @@ try {
       mask[y * width + x] = alpha;
     }
   }
-  const background = backgroundColor.match(/[a-f0-9]{2}/gi).map((channel) => Number.parseInt(channel, 16));
+  const background = [1, 3, 5].map((start) => Number.parseInt(backgroundColor.slice(start, start + 2), 16));
   const source = await sharp(capture).removeAlpha().raw().toBuffer();
   await mkdir(new URL("../src/lib/seo/assets/", import.meta.url), { recursive: true });
 
   // Composite in floating point before the ONLY quantization step. Rounding an
   // alpha mask first creates bands that survive even in lossless PNGs.
-  for (const [filename, opacity] of [
-    ["keyboard-studio.png", 1],
-    ["keyboard-studio-article.png", 0.65],
+  for (const { filename, opacity } of [
+    { filename: "keyboard-studio.png", opacity: 1 },
+    { filename: "keyboard-studio-article.png", opacity: 0.65 },
   ]) {
     const pixels = Buffer.alloc(width * height * 3);
     let seed = 0x6a09e667;

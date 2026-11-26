@@ -1,0 +1,8 @@
+---
+import type { ComponentProps } from "svelte";
+import Image from "./Image.svelte";
+
+type Props = ComponentProps<typeof Image>;
+---
+
+<Image {...Astro.props} client:load />

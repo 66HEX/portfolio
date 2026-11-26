@@ -29,7 +29,7 @@ export async function createPost(
     tags: [],
     published: false,
   });
-  const path = resolve(directory, `${safeSlug}.svx`);
+  const path = resolve(directory, `${safeSlug}.mdx`);
   await mkdir(dirname(path), { recursive: true });
   const source = `---\ntitle: ${JSON.stringify(metadata.title)}\ndescription: ${JSON.stringify(metadata.description)}\ndate: ${JSON.stringify(metadata.date)}\ntags: []\npublished: false\n---\n\n## Start here\n\nWrite your article here. The page title comes from frontmatter.\n`;
   await writeFile(path, source, { flag: "wx" });

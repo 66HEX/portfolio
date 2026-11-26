@@ -1,5 +1,6 @@
 import { defineConfig } from "eslint/config";
 import js from "@eslint/js";
+import astro from "eslint-plugin-astro";
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
 import ts from "typescript-eslint";
@@ -8,6 +9,7 @@ export default defineConfig([
   {
     ignores: [
       "node_modules/**",
+      ".astro/**",
       ".svelte-kit/**",
       ".content-collections/**",
       ".wrangler/**",
@@ -23,6 +25,7 @@ export default defineConfig([
   ...ts.configs.recommended,
   ...svelte.configs.recommended,
   ...svelte.configs.prettier,
+  ...astro.configs.recommended,
   {
     languageOptions: {
       globals: {

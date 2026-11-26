@@ -43,15 +43,15 @@
               loading="lazy"
             />
           {:else}
-            <Avatar.Image
+            <img
               src={item.logoSrc}
-              alt=""
-              class="size-3.5 rounded-none object-contain"
+              alt={item.company[0]}
+              aria-hidden="true"
+              class="size-3.5 object-contain text-xs"
               width="14"
               height="14"
               loading="lazy"
             />
-            <Avatar.Fallback class="size-3.5 rounded-none text-xs">{item.company[0]}</Avatar.Fallback>
           {/if}
         </Avatar.Root>
 

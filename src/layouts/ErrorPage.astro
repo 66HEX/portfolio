@@ -1,0 +1,42 @@
+---
+import Layout from "./Layout.astro";
+import { portfolio } from "$portfolio/config";
+import IconRenderer from "$lib/components/icons/IconRenderer.svelte";
+import { IconArrowLeft } from "$lib/components/icons/data";
+import SectionSeparator from "$lib/components/layout/SectionSeparator.svelte";
+import { Button } from "$lib/components/ui/button";
+
+interface Props {
+  status: 404 | 500;
+}
+const { status } = Astro.props;
+const title = status === 404 ? "Page not found" : "Unable to load this page";
+const description =
+  status === 404 ? "Check the address or head back to the homepage." : "Please try again in a moment.";
+---
+
+<Layout>
+  <Fragment slot="head">
+    <title>{status} · {title} | {portfolio.name}</title>
+    <meta name="robots" content="noindex, nofollow" />
+  </Fragment>
+  <section aria-labelledby="error-title" class="flex min-h-svh w-full flex-col justify-center">
+    <SectionSeparator />
+    <div class="flex flex-col items-start gap-6 px-4 py-8">
+      <div class="space-y-3">
+        <p class="text-muted-foreground font-mono text-xs tabular-nums">{status}</p>
+        <div class="space-y-2">
+          <h1 id="error-title" class="text-foreground font-display text-xl leading-tight font-medium">
+            {title}
+          </h1>
+          <p class="text-muted-foreground text-sm">{description}</p>
+        </div>
+      </div>
+      <Button href="/" variant="outline" size="sm">
+        <IconRenderer icon={IconArrowLeft} size={12} />
+        Back to home
+      </Button>
+    </div>
+    <SectionSeparator />
+  </section>
+</Layout>

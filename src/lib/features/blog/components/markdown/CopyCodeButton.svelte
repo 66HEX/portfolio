@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Tooltip from "$lib/components/ui/tooltip";
   import { Button } from "$lib/components/ui/button";
   import ActionTooltip from "$lib/components/action-tooltip/ActionTooltip.svelte";
   import CopyFeedbackIcon from "$lib/components/copy-feedback/CopyFeedbackIcon.svelte";
@@ -59,25 +60,27 @@
   });
 </script>
 
-<ActionTooltip
-  content={copied ? "Copied code" : "Copy code"}
-  contentStates={["Copy code", "Copied code"]}
-  disableCloseOnTriggerClick
->
-  {#snippet trigger({ props })}
-    <Button
-      {...props}
-      variant="ghost"
-      size="icon"
-      class={className}
-      onclick={(event) => {
-        event.stopPropagation();
-        event.preventDefault();
-        handleCopy(code);
-      }}
-      aria-label={copied ? "Copied code" : "Copy code"}
-    >
-      <CopyFeedbackIcon {copied} idleIcon={IconCopy} />
-    </Button>
-  {/snippet}
-</ActionTooltip>
+<Tooltip.Provider delayDuration={350} skipDelayDuration={100}>
+  <ActionTooltip
+    content={copied ? "Copied code" : "Copy code"}
+    contentStates={["Copy code", "Copied code"]}
+    disableCloseOnTriggerClick
+  >
+    {#snippet trigger({ props })}
+      <Button
+        {...props}
+        variant="ghost"
+        size="icon"
+        class={className}
+        onclick={(event) => {
+          event.stopPropagation();
+          event.preventDefault();
+          handleCopy(code);
+        }}
+        aria-label={copied ? "Copied code" : "Copy code"}
+      >
+        <CopyFeedbackIcon {copied} idleIcon={IconCopy} />
+      </Button>
+    {/snippet}
+  </ActionTooltip>
+</Tooltip.Provider>

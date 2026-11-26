@@ -5,6 +5,8 @@ node_modules
 .vercel
 .netlify
 .wrangler
+/.astro
+/dist
 /.svelte-kit
 /build
 /.content-collections

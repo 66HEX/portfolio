@@ -1,39 +1,22 @@
-import { allPosts } from "content-collections";
+import { getCollection, render, type CollectionEntry } from "astro:content";
 
-type CollectionBlogPost = (typeof allPosts)[number];
+export type BlogPostMeta = CollectionEntry<"posts">["data"] & { slug: string };
 
-export type BlogPostMeta = {
-  slug: string;
-  title: string;
-  description: string;
-  ogTitle?: string;
-  ogCategory?: string;
-  date: string;
-  tags: string[];
-  published: boolean;
-};
-
-function toBlogPostMeta(post: CollectionBlogPost): BlogPostMeta {
-  return {
-    slug: post.slug,
-    title: post.title,
-    description: post.description,
-    ogTitle: post.ogTitle,
-    ogCategory: post.ogCategory,
-    date: post.date,
-    tags: post.tags,
-    published: post.published,
-  };
+function metadata(entry: CollectionEntry<"posts">): BlogPostMeta {
+  return { ...entry.data, slug: entry.id };
 }
 
-export function getAllBlogPosts(): BlogPostMeta[] {
-  return allPosts
-    .filter((post) => post.published)
-    .map(toBlogPostMeta)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+export async function getAllBlogPosts(): Promise<BlogPostMeta[]> {
+  const posts = await getCollection("posts", ({ data }) => data.published);
+  return posts.map(metadata).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function getBlogPostBySlug(slug: string, includeDrafts = false): BlogPostMeta | undefined {
-  const post = allPosts.find((post) => post.slug === slug && (post.published || includeDrafts));
-  return post ? toBlogPostMeta(post) : undefined;
+export async function getFeedPosts() {
+  const posts = await getCollection("posts", ({ data }) => data.published);
+  return Promise.all(
+    posts.map(async (entry) => {
+      const { remarkPluginFrontmatter } = await render(entry);
+      return { ...metadata(entry), feedHtml: remarkPluginFrontmatter.feedHtml as string };
+    }),
+  );
 }

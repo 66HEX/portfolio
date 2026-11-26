@@ -12,12 +12,12 @@ export async function readPosts(directory: string) {
   );
   return Promise.all(
     files
-      .filter((file) => file.isFile() && file.name.endsWith(".svx"))
+      .filter((file) => file.isFile() && file.name.endsWith(".mdx"))
       .map(async (file) => {
         const path = join(file.parentPath, file.name);
         const slug = relative(directory, path)
           .replaceAll("\\", "/")
-          .replace(/\.svx$/, "");
+          .replace(/\.mdx$/, "");
         const source = await readFile(path, "utf8");
         const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(source);
         if (!frontmatter) throw new Error(`${path}: start the post with YAML frontmatter between --- lines.`);

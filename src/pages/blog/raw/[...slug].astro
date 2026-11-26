@@ -1,0 +1,32 @@
+---
+import { getAllBlogPosts } from "$lib/features/blog/server/posts";
+
+export const prerender = true;
+
+// Keep each source in its own directory so a post can share a slug prefix with another.
+export async function getStaticPaths() {
+  const sources = import.meta.glob<string>("/src/portfolio/posts/**/*.mdx", {
+    query: "?raw",
+    import: "default",
+  });
+  const posts = await getAllBlogPosts();
+  return Promise.all(
+    posts.map(async ({ slug }) => ({
+      params: { slug },
+      props: { source: await sources[`/src/portfolio/posts/${slug}.mdx`]() },
+    })),
+  );
+}
+
+interface Props {
+  source: string;
+}
+
+return new Response(Astro.props.source, {
+  headers: {
+    "Content-Type": "text/markdown; charset=utf-8",
+    "Cache-Control": "public, max-age=60",
+    "X-Robots-Tag": "noindex, nofollow",
+  },
+});
+---

@@ -2,7 +2,6 @@
   import * as Card from "$lib/components/ui/card";
   import * as Avatar from "$lib/components/ui/avatar";
   import { onMount, type ComponentProps } from "svelte";
-  import { browser } from "$app/environment";
   import type { HomepageContent } from "$lib/homepage";
   import SectionBlock from "$lib/components/layout/SectionBlock.svelte";
   import ThemeToggle from "$lib/components/ui/ThemeToggle.svelte";
@@ -72,7 +71,7 @@
       lightColor: "#ffffff",
     };
 
-    if (!browser) {
+    if (typeof document === "undefined") {
       return fallback;
     }
 

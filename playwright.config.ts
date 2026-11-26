@@ -10,7 +10,8 @@ export default defineConfig({
   expect: { timeout: 5_000 },
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:4179",
+    baseURL: "https://127.0.0.1:4179",
+    ignoreHTTPSErrors: true,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -22,8 +23,9 @@ export default defineConfig({
     { name: "mobile-webkit", use: { ...devices["iPhone 15"] } },
   ],
   webServer: {
-    command: "pnpm dev --host 127.0.0.1 --port 4179 --strictPort",
-    url: "http://127.0.0.1:4179/blog/designing-the-frame-workspace",
+    command: "pnpm build && pnpm preview --ip 127.0.0.1 --port 4179",
+    url: "https://127.0.0.1:4179/blog/designing-the-frame-workspace",
+    ignoreHTTPSErrors: true,
     reuseExistingServer: false,
     timeout: 60_000,
   },

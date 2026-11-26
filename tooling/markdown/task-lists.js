@@ -1,24 +1,19 @@
-export const taskListFormatter = () => (tree) => {
-  const visit = (node) => {
-    if (node.type === "element" && node.tagName === "li" && node.properties?.className?.includes("task-list-item")) {
-      const firstContent = node.children.find((child) => child.type === "element");
-      const container = firstContent?.tagName === "p" ? firstContent : node;
-      const checkboxIndex = container.children.findIndex(
-        (child) => child.type === "element" && child.tagName === "input" && child.properties?.type === "checkbox",
-      );
+import { visit } from "unist-util-visit";
 
-      if (checkboxIndex !== -1) {
-        const [checkbox] = container.children.splice(checkboxIndex, 1);
-        node.properties["data-task-checked"] = String(Boolean(checkbox.properties.checked));
-        const followingText = container.children[checkboxIndex];
-        if (followingText?.type === "text") {
-          followingText.value = followingText.value.replace(/^ /, "");
-        }
-      }
-    }
+export const taskListFormatter = () => (/** @type {import("hast").Root} */ tree) => {
+  visit(tree, "element", (node) => {
+    if (node.tagName !== "li" || !node.properties.className?.includes("task-list-item")) return;
 
-    node.children?.forEach(visit);
-  };
-
-  visit(tree);
+    const firstContent = node.children.find((child) => child.type === "element");
+    const container = firstContent?.tagName === "p" ? firstContent : node;
+    const index = container.children.findIndex(
+      (child) => child.type === "element" && child.tagName === "input" && child.properties.type === "checkbox",
+    );
+    const checkbox = container.children[index];
+    if (checkbox?.type !== "element") return;
+    container.children.splice(index, 1);
+    node.properties["data-task-checked"] = String(Boolean(checkbox.properties.checked));
+    const followingText = container.children[index];
+    if (followingText?.type === "text") followingText.value = followingText.value.replace(/^ /, "");
+  });
 };

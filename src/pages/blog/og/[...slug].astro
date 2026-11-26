@@ -1,0 +1,22 @@
+---
+import { getAllBlogPosts, type BlogPostMeta } from "$lib/features/blog/server/posts";
+import { createOgImage } from "$lib/seo/og-image";
+
+export const prerender = true;
+
+// Directory output lets extensionless URLs for an article and its nested articles coexist.
+export async function getStaticPaths() {
+  return (await getAllBlogPosts()).map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+
+interface Props {
+  post: BlogPostMeta;
+}
+
+const { post } = Astro.props;
+return await createOgImage({
+  title: post.ogTitle ?? post.title,
+  category: post.ogCategory ?? "Writing",
+  kind: "article",
+});
+---

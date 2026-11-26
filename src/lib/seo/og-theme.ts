@@ -1,4 +1,4 @@
-import layoutCss from "../../routes/layout.css?raw";
+import layoutCss from "../../styles/layout.css?raw";
 
 type OgThemeColors = {
   background: string;

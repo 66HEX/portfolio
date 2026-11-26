@@ -1,7 +1,5 @@
 import ImageResponse from "@takumi-rs/image-response";
-import { dev } from "$app/environment";
-import { asset } from "$app/paths";
-import { getRequestEvent } from "$app/server";
+import { readFile } from "node:fs/promises";
 import { ogArtwork, ogArticleArtwork, ogBrandMark } from "$lib/seo/og-artwork";
 import { ogThemeColors as colors } from "$lib/seo/og-theme";
 
@@ -29,32 +27,20 @@ const el = (type: string, props: Record<string, unknown> = {}, ...children: Taku
   props: children.length === 0 ? props : { ...props, children: children.length === 1 ? children[0] : children },
 });
 
-const loadOgFont = async (fontPath: string, label: string) => {
-  const event = getRequestEvent();
-  const fontUrl = new URL(asset(fontPath), event.url);
-  const assets = event.platform?.env?.ASSETS;
-  // The dev ASSETS binding serves the last build, which may not contain fonts yet.
-  const response = !dev && assets ? await assets.fetch(fontUrl) : await event.fetch(fontUrl);
-  if (!response.ok) {
-    throw new Error(`Failed to load ${label} for Open Graph images (${response.status})`);
-  }
-  return response.arrayBuffer();
-};
-
 const takumiFontLoaders = [
   {
     key: "stack-sans-headline",
     name: "Stack Sans Headline",
     weight: 400,
     style: "normal" as const,
-    data: () => loadOgFont("/fonts/StackSansHeadline-Regular.woff2", "Stack Sans Headline"),
+    data: () => readFile("static/fonts/StackSansHeadline-Regular.woff2"),
   },
   {
     key: "stack-sans-text",
     name: "Stack Sans Text",
     weight: 400,
     style: "normal" as const,
-    data: () => loadOgFont("/fonts/StackSansText-Regular.woff2", "Stack Sans Text"),
+    data: () => readFile("static/fonts/StackSansText-Regular.woff2"),
   },
 ];
 

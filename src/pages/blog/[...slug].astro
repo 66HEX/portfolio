@@ -1,0 +1,124 @@
+---
+import { getCollection, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import { Button } from "$lib/components/ui/button";
+import { Badge } from "$lib/components/ui/badge";
+import IconRenderer from "$lib/components/icons/IconRenderer.svelte";
+import { IconArrowLeft } from "$lib/components/icons/data";
+import SectionSeparator from "$lib/components/layout/SectionSeparator.svelte";
+import FooterSection from "$lib/components/home/sections/FooterSection.svelte";
+import { footerData } from "$portfolio/sections/footer";
+import { buildBlogPostingJsonLd, buildSeoMeta } from "$lib/seo/meta";
+import blockquote from "$lib/features/blog/components/markdown/Blockquote.svelte";
+import code from "$lib/features/blog/components/markdown/Code.svelte";
+import hr from "$lib/features/blog/components/markdown/Divider.svelte";
+import heading from "$lib/features/blog/components/markdown/Heading.astro";
+import img from "$lib/features/blog/components/markdown/ArticleImage.astro";
+import a from "$lib/features/blog/components/markdown/Link.svelte";
+import li from "$lib/features/blog/components/markdown/ListItem.svelte";
+import ol from "$lib/features/blog/components/markdown/OrderedList.svelte";
+import p from "$lib/features/blog/components/markdown/Paragraph.svelte";
+import pre from "$lib/features/blog/components/markdown/CodeFence.astro";
+import strong from "$lib/features/blog/components/markdown/Strong.svelte";
+import table from "$lib/features/blog/components/markdown/ArticleTable.astro";
+import ul from "$lib/features/blog/components/markdown/UnorderedList.svelte";
+import "$lib/features/blog/components/code-block.css";
+import "$lib/components/copy-feedback/copy-feedback.css";
+
+export const prerender = true;
+export async function getStaticPaths() {
+  const entries = await getCollection("posts", ({ data }) => data.published || import.meta.env.DEV);
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+interface Props {
+  entry: CollectionEntry<"posts">;
+}
+const components = {
+  blockquote,
+  code,
+  hr,
+  h1: heading,
+  h2: heading,
+  h3: heading,
+  h4: heading,
+  h5: heading,
+  h6: heading,
+  img,
+  a,
+  li,
+  ol,
+  p,
+  pre,
+  strong,
+  table,
+  ul,
+};
+const { entry } = Astro.props;
+const { title, description, date, tags, published } = entry.data;
+const { Content } = await render(entry);
+if (!published) {
+  Astro.response.headers.set("cache-control", "no-store");
+  Astro.response.headers.set("x-robots-tag", "noindex, nofollow");
+}
+const seo = buildSeoMeta({
+  title: `${title} | Blog`,
+  description,
+  path: `/blog/${entry.id}`,
+  image: `/blog/og/${entry.id}`,
+  type: "article",
+  robots: published ? "index,follow" : "noindex,nofollow",
+  publishedTime: date,
+  modifiedTime: date,
+  tags,
+  keywords: ["blog", "design engineering", "front-end", "sveltekit", ...tags],
+});
+const article = buildBlogPostingJsonLd({
+  title,
+  description,
+  canonicalUrl: seo.canonicalUrl,
+  imageUrl: seo.ogImageUrl,
+  publishedTime: date,
+  modifiedTime: date,
+  tags,
+});
+---
+
+<Layout {seo} jsonLd={[article]}>
+  <div class="w-full" data-blog-post>
+    <div class="p-4">
+      <Button href="/" variant="ghost" size="sm" aria-label="Back to home">
+        <IconRenderer icon={IconArrowLeft} size={12} />
+        <span>Back to home</span>
+      </Button>
+      <SectionSeparator class="my-4" />
+      <div class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+        <time datetime={date}>{date}</time>
+      </div>
+      {!published && (
+        <Badge variant="secondary" class="mt-2">
+          Draft preview
+        </Badge>
+      )}
+      <div class="mt-2">
+        <h1 class="text-foreground font-display text-xl leading-none font-medium">{title}</h1>
+        <p class="text-muted-foreground mt-2 text-sm tracking-normal text-pretty">{description}</p>
+        {tags.map((tag) => (
+          <Badge variant="secondary" class="mt-2 mr-1 font-mono">
+            {tag}
+          </Badge>
+        ))}
+      </div>
+    </div>
+    <SectionSeparator />
+    <article
+      data-doc-content
+      class="text-muted-foreground w-full space-y-3 p-4 text-sm [counter-reset:media-caption] [&>[data-heading]:first-child]:mt-0"
+    >
+      <Content components={components} />
+    </article>
+    <SectionSeparator />
+    <FooterSection content={footerData.footer} />
+  </div>
+</Layout>

@@ -3,8 +3,8 @@ import { externalPosts, publicationSources } from "$portfolio/publications";
 import { getAllBlogPosts } from "$lib/features/blog/server/posts";
 import type { WritingPost } from "../types";
 
-export function getRecentWritingPosts(limit = portfolio.writing.limit): WritingPost[] {
-  const localPosts: WritingPost[] = getAllBlogPosts().map((post) => ({
+export async function getRecentWritingPosts(limit = portfolio.writing.limit): Promise<WritingPost[]> {
+  const localPosts: WritingPost[] = (await getAllBlogPosts()).map((post) => ({
     kind: "local",
     title: post.title,
     description: post.description,

@@ -1,0 +1,83 @@
+<!-- One tooltip serves links in both static sections and hydrated islands. -->
+<portfolio-link-tooltip
+  role="tooltip"
+  id="portfolio-link-tooltip"
+  hidden
+  class="bg-foreground text-background pointer-events-none fixed z-50 w-max max-w-[min(20rem,95vw)] rounded-md px-3 py-1.5 text-xs"
+></portfolio-link-tooltip>
+
+<script>
+  class LinkTooltip extends HTMLElement {
+    private listeners?: AbortController;
+
+    connectedCallback() {
+      const listeners = new AbortController();
+      this.listeners = listeners;
+      const { signal } = listeners;
+      const hover = matchMedia("(hover: hover) and (pointer: fine)");
+      let active: HTMLElement | null = null;
+      let timer: number | undefined;
+
+      const position = () => {
+        if (!active || this.hidden) return;
+        const box = active.getBoundingClientRect();
+        const left = Math.max(
+          4,
+          Math.min(box.x + (box.width - this.offsetWidth) / 2, innerWidth - this.offsetWidth - 4),
+        );
+        const top = box.top - this.offsetHeight - 6;
+        this.style.left = left + "px";
+        this.style.top = (top < 4 ? box.bottom + 6 : top) + "px";
+      };
+
+      const hide = () => {
+        clearTimeout(timer);
+        active?.removeAttribute("aria-describedby");
+        active = null;
+        this.hidden = true;
+      };
+      const show = (event: Event) => {
+        const link = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-link-tooltip]") : null;
+        if (!link || !hover.matches || active === link) return;
+        hide();
+        active = link;
+        timer = window.setTimeout(
+          () => {
+            this.textContent = link.dataset.linkTooltip ?? "";
+            link.setAttribute("aria-describedby", this.id);
+            this.hidden = false;
+            position();
+          },
+          event.type === "focusin" ? 0 : 300,
+        );
+      };
+      const leave = (event: FocusEvent | PointerEvent) => {
+        if (event.relatedTarget instanceof Node && active?.contains(event.relatedTarget)) return;
+        if (event.type === "pointerout" && active?.matches(":focus-visible")) return;
+        hide();
+      };
+
+      document.addEventListener("pointerover", show, { signal });
+      document.addEventListener("pointerout", leave, { signal });
+      document.addEventListener("focusin", show, { signal });
+      document.addEventListener("focusout", leave, { signal });
+      document.addEventListener(
+        "keydown",
+        (event) => {
+          if (event.key === "Escape") hide();
+        },
+        { signal },
+      );
+      document.addEventListener("pointerdown", hide, { signal });
+      document.addEventListener("scroll", position, { signal, capture: true, passive: true });
+      window.addEventListener("resize", position, { signal });
+      signal.addEventListener("abort", hide, { once: true });
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+    }
+  }
+
+  customElements.define("portfolio-link-tooltip", LinkTooltip);
+</script>

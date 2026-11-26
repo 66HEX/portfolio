@@ -17,6 +17,6 @@ export const ogBrandMark = svgDataUri(`
 // Captured from the homepage shader with scripts/render-og-keyboard.mjs.
 // The Blender alternative remains in assets/hex-studio.png.
 // Both variants are precomposited and dithered to avoid quantizing alpha again.
-// Inline assets so Workers never need an extra network request.
+// The build-time renderer reads the artwork directly from these data URLs.
 export const ogArtwork = keyboardArtwork;
 export const ogArticleArtwork = keyboardArticleArtwork;

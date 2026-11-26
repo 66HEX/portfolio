@@ -1,5 +1,6 @@
-import { browser } from "$app/environment";
 import { tick } from "svelte";
+
+const browser = typeof window !== "undefined";
 
 export const themes = ["light", "dark"] as const;
 export type Theme = (typeof themes)[number];

@@ -2,7 +2,11 @@ import type { ContributionDay, ContributionInput, ContributionLevel, GraphText }
 import { SvelteDate, SvelteMap } from "svelte/reactivity";
 
 export function toStartOfDay(value: Date | string): Date {
-  const date = new SvelteDate(value);
+  // GitHub supplies calendar days. Parsing a bare ISO date as UTC shifts it
+  // to the previous day when the island hydrates west of Greenwich.
+  const date = new SvelteDate(
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T00:00:00" : value,
+  );
   return new SvelteDate(date.getFullYear(), date.getMonth(), date.getDate());
 }
 

@@ -1,4 +1,5 @@
 node_modules
+.astro
 .svelte-kit
 .content-collections
 .wrangler
