@@ -44,9 +44,7 @@
     if (portfolio.hero.shader.sound.enabled) {
       keySound = createKeyPressSound(portfolio.hero.shader.sound);
     }
-    // Install Pixi's static uniform sync before loading the generated component.
-    void import("pixi.js/unsafe-eval")
-      .then(() => import("$lib/features/hero/components/KeycapLogo.svelte"))
+    void import("$lib/features/hero/components/KeycapLogo.svelte")
       .then((module) => {
         if (active) KeycapLogo = module.default;
       })

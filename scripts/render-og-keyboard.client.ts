@@ -1,5 +1,4 @@
 import { mount } from "svelte";
-import "pixi.js/unsafe-eval";
 import Keyboard from "../src/lib/features/hero/components/KeycapLogo.svelte";
 import { portfolio } from "../src/portfolio/config";
 import { cssColorToHex } from "../src/lib/utils/color";

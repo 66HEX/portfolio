@@ -70,7 +70,7 @@ Keep public images and documents in `static/`, referenced with root-relative URL
 
 The current fonts are self-hosted Stack Sans Headline (for headings) and Stack Sans Text (for body copy and keycap legends), each with variable weights from 200 to 700. Neither family has an italic face, so browsers synthesize italics. The layout preloads the variable fonts in `src/layouts/Layout.astro`. Font faces, font stacks and theme tokens live in `src/styles/layout.css`. OG font loading lives in `src/lib/seo/og-image.ts` and uses the static Regular faces for consistent rendering. Update all three and `hero.shader.fontUrl` in `src/portfolio/config.ts` if changing fonts, then regenerate the keyboard artwork with `scripts/render-og-keyboard.mjs`. `src/lib/seo/og-theme.ts` owns the OG palette.
 
-`KeycapLogo` under `src/lib/features/hero/components/` was initially exported from Godsend and is now maintained directly in this repository. Edit the component here when changing the shader. Camera, material, lighting and typography settings live in `hero.shader`, including `legendScale` and `letterSpacing` (in em, from -0.1 to 0.5). The logo uses `static/favicon.svg`; legends use the self-hosted Stack Sans Text Regular font.
+`KeycapLogo` under `src/lib/features/hero/components/` was initially exported from Godsend and is now maintained directly in this repository. The shader and its render loop live in `src/lib/features/hero/keycap.worker.ts`. Camera, material, lighting and typography settings live in `hero.shader`, including `legendScale` and `letterSpacing` (in em, from -0.1 to 0.5). The logo uses `static/favicon.svg`; legends use the self-hosted Stack Sans Text Regular font.
 
 | `hero.shader` settings                                        | Purpose                                               |
 | ------------------------------------------------------------- | ----------------------------------------------------- |
@@ -84,7 +84,7 @@ The current fonts are self-hosted Stack Sans Headline (for headings) and Stack S
 
 `HeroSection` resolves shadcn tokens to six-digit HEX: `--background` for the plate, `--card-dark` for every keycap, `--primary-foreground` for key legends (`legendColor`), and `--primary` for the two engraved logo symbols (`logoColor`). `--card-dark` also defines the dark theme's `--card`, so all keycaps keep that surface color in both themes. The other colors follow the active theme; light uses `--primary-foreground`. The hero shader is decorative: it creates no buttons, has no keyboard handlers and never receives focus. Its optional `onKeyPress` prop forwards synchronous pointer activations for actions or user-initiated audio. Turning off `hero.shader.enabled` retains the hero card and avatar layout.
 
-Keep the `pixi.js/unsafe-eval` import in the hero's lazy loading chain. It installs Pixi's CSP-compatible static uniform sync before mounting the generated shader, so production does not need dynamic code evaluation. The CSP's `worker-src 'self' blob:` directive allows SVG preprocessing in a local worker.
+The component transfers its canvas to a dedicated worker. The worker prepares the SVG mask and legend textures on `OffscreenCanvas` and renders with WebGPU or WebGL. It imports `pixi.js/unsafe-eval` to use Pixi's CSP-compatible uniform sync. Browsers without worker rendering show the hero card and avatar.
 
 ## Integrations and secrets
 

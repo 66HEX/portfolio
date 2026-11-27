@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 import { portfolio } from "../../src/portfolio/config";
 import { experienceData } from "../../src/portfolio/sections/experience";
 
@@ -41,4 +42,33 @@ test("hero and contact islands hydrate independently", async ({ page }) => {
   await submit.click();
   await expect(page.locator("#contact-name")).toBeFocused();
   await expect(page.locator("#contact-name")).toHaveAttribute("aria-invalid", "true");
+});
+
+test("the transferred hero canvas presents its first frame before interaction", async ({ page }) => {
+  test.skip(!portfolio.hero.shader.enabled, "The hero shader is disabled.");
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    const transfer = HTMLCanvasElement.prototype.transferControlToOffscreen;
+    HTMLCanvasElement.prototype.transferControlToOffscreen = function () {
+      const offscreen = transfer.call(this);
+      this.dataset.transferred = "true";
+      return offscreen;
+    };
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const canvas = page.locator('canvas[data-transferred="true"]');
+  await expect
+    .poll(
+      async () => {
+        // Sample the keyboard above the avatar so the portrait cannot pass this check.
+        const image = sharp(await canvas.screenshot());
+        const { width, height } = await image.metadata();
+        const sample = await image
+          .extract({ left: 4, top: 4, width: width - 8, height: Math.floor(height / 2) })
+          .toBuffer();
+        return (await sharp(sample).stats()).channels[0]!.stdev;
+      },
+      { timeout: 12_000 },
+    )
+    .toBeGreaterThan(3);
 });
