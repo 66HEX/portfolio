@@ -3,6 +3,7 @@
   import type { HTMLAttributes } from "svelte/elements";
   import { cn } from "$lib/utils.js";
   import { mountShader } from "../keycap-host";
+  import { DEFAULT_LOGO_SIDE_LIGHT } from "../shader-values";
   import type { ShaderBackend, ShaderKeyPress, ShaderValues, ShaderFontSource } from "../shader-values";
   type Props = Omit<HTMLAttributes<HTMLDivElement>, "color"> & {
     /** SVG engraved into both Command keys. Supply inline SVG, a URL or a data URL. */
@@ -31,6 +32,7 @@
     keyColor?: string;
     /** Polished inset logo symbols on both Command keys. Bind to --primary. @default "#ACB7AE" */
     logoColor?: string;
+    logoSideLight?: ShaderValues["logoSideLight"];
     /** Letters, modifier labels and function symbols on the other keys. Bind to --primary-foreground. @default "#ACB7AE" */
     legendColor?: string;
     /** Softness of the molded plastic reflections; the engraving retains its polished finish. @default 0.55 */
@@ -81,6 +83,7 @@
     backgroundColor = "#202A2D",
     keyColor = "#273438",
     logoColor = "#ACB7AE",
+    logoSideLight = DEFAULT_LOGO_SIDE_LIGHT,
     legendColor = "#ACB7AE",
     roughness = 0.55,
     lightAngle = -150.255119,
@@ -120,6 +123,7 @@
       backgroundColor: backgroundColor,
       keyColor: keyColor,
       logoColor: logoColor,
+      logoSideLight,
       legendColor: legendColor,
       roughness: roughness,
       lightAngle: lightAngle,

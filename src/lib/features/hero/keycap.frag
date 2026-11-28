@@ -29,6 +29,14 @@ uniform float uEnvironmentIntensity;
 uniform float uExposure;
 uniform vec2 uPressedKey;
 uniform float uPress;
+uniform vec4 uSideLightColor;
+uniform float uSideLightIntensity;
+uniform float uSideLightBandIntensity;
+uniform float uSideLightBandWidth;
+uniform float uSideLightBandHeight;
+uniform float uSideLightRimIntensity;
+uniform float uSideLightGlowIntensity;
+uniform float uSideLightGlowSpread;
 uniform float uBacklight;
 uniform vec2 uRenderResolution;
 uniform float uPixelRatio;
@@ -84,7 +92,7 @@ float keyDepression(vec2 cell) {
   return (1.0 - step(0.5, length(cell - uPressedKey))) * uPress * 0.10;
 }
 float keyBacklight(vec2 cell) {
-  return all(equal(cell, uPressedKey)) ? uBacklight : 1.0;
+  return uSideLightIntensity * (all(equal(cell, uPressedKey)) ? uBacklight : 1.0);
 }
 struct KeyData { vec4 bounds; vec2 identity; float logo; float sensor; };
 struct KeyHit { float distance; KeyData key; };
@@ -285,10 +293,6 @@ vec3 shade(vec3 position, vec3 ro, float aa) {
   float grain = (coarse.x - 0.5) * 0.055 * filterA + (fine.x - 0.5) * 0.025 * filterB;
   vec3 body = uKeyColor.rgb * (1.0 + grain);
   vec3 color = plastic(p, n, v, body, uRoughness, shadow, ao);
-  // A recessed light guide follows the sidewall below the bevel of each cap.
-  float band = 1.0 - smoothstep(0.004, 0.004 + aa, abs(restY - 0.157));
-  float facing = max(dot(geometric.xz, vec2(-0.60, 0.80)), 0.0);
-  color += uLogoColor.rgb * (0.19 * band * facing * ao * keyBacklight(cell));
   if (key.sensor > 0.5) {
     float radius = length(local);
     float disk = (1.0 - smoothstep(0.64 - aa, 0.64 + aa, radius)) * topFace;
@@ -302,6 +306,11 @@ vec3 shade(vec3 position, vec3 ro, float aa) {
     color = mix(color, legend, coverage);
   }
   if (central > 0.5) {
+    // A recessed light guide follows the sidewall below the bevel of the logo key.
+    float halfWidth = 0.5 * uSideLightBandWidth;
+    float band = 1.0 - smoothstep(halfWidth, halfWidth + aa, abs(restY - uSideLightBandHeight));
+    float facing = max(dot(geometric.xz, vec2(-0.60, 0.80)), 0.0);
+    color += uSideLightColor.rgb * (uSideLightBandIntensity * band * facing * ao * keyBacklight(cell));
     float logoScale = 1.20 * uLogoScale;
     vec2 uv = (p.xz - key.bounds.xy) / logoScale + vec2(0.5);
     float distanceToInk = sampleSvgField(uv).x;
@@ -327,9 +336,10 @@ vec3 logoBacklight(vec3 p) {
   float edge = abs(rectangle(p.xz - key.bounds.xy, key.bounds.zw, 0.18));
   float height = max(p.y - 0.02, 0.0);
   float strip = exp2(-42.0 * edge - 54.0 * abs(height - 0.064));
-  float spill = exp2(-10.0 * edge - 15.0 * height);
-  vec3 violet = uLogoColor.rgb;
-  return keyBacklight(key.identity) * (1.65 * strip * mix(violet, vec3(1.0), 0.15) + 0.56 * spill * violet);
+  float spill = exp2(-(edge + 1.5 * height) / uSideLightGlowSpread);
+  vec3 tint = uSideLightColor.rgb;
+  return keyBacklight(key.identity) * (uSideLightRimIntensity * strip * mix(tint, vec3(1.0), 0.15)
+    + uSideLightGlowIntensity * spill * tint);
 }
 
 vec3 render(vec2 uv) {

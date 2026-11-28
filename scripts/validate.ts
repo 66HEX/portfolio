@@ -37,6 +37,19 @@ export const portfolioSchema = z.object({
       legendScale: z.number().min(0.5).max(1.6),
       letterSpacing: z.number().min(-0.1).max(0.5),
       roughness: z.number().min(0.3).max(0.85),
+      logoSideLight: z.object({
+        color: z
+          .string()
+          .regex(/^#[0-9a-f]{6}$/i)
+          .nullable(),
+        intensity: z.number().min(0).max(4),
+        bandIntensity: z.number().min(0).max(4),
+        bandWidth: z.number().min(0.001).max(0.1),
+        bandHeight: z.number().min(0.02).max(0.24),
+        rimIntensity: z.number().min(0).max(4),
+        glowIntensity: z.number().min(0).max(4),
+        glowSpread: z.number().min(0.001).max(1),
+      }),
       lightAngle: z.number().min(-180).max(180),
       lightElevation: z.number().min(10).max(85),
       lightIntensity: z.number().min(0).max(3),

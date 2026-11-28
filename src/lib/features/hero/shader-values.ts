@@ -31,7 +31,30 @@ export function normalizeTextFont(source: unknown): ShaderFontSource {
   return result;
 }
 
+export type LogoSideLight = {
+  color: string | null;
+  intensity: number;
+  bandIntensity: number;
+  bandWidth: number;
+  bandHeight: number;
+  rimIntensity: number;
+  glowIntensity: number;
+  glowSpread: number;
+};
+
+export const DEFAULT_LOGO_SIDE_LIGHT: LogoSideLight = {
+  color: null,
+  intensity: 1,
+  bandIntensity: 0.19,
+  bandWidth: 0.008,
+  bandHeight: 0.157,
+  rimIntensity: 1.65,
+  glowIntensity: 0.56,
+  glowSpread: 0.1,
+};
+
 export type ShaderValues = {
+  logoSideLight: LogoSideLight;
   svgSource: string;
   fontUrl: string | ShaderFontSource;
   scale: number;
@@ -66,6 +89,7 @@ export type ShaderKeyPress = {
 };
 
 export const DEFAULT_VALUES: ShaderValues = {
+  logoSideLight: DEFAULT_LOGO_SIDE_LIGHT,
   svgSource: "",
   fontUrl: "",
   scale: 1.25,
@@ -91,7 +115,19 @@ export const DEFAULT_VALUES: ShaderValues = {
   exposure: 1,
 };
 export function normalizeValues(candidate: Partial<ShaderValues>): ShaderValues {
+  const logoColor = normalizeColor(candidate.logoColor ?? DEFAULT_VALUES.logoColor, DEFAULT_VALUES.logoColor);
+  const sideLight = candidate.logoSideLight ?? DEFAULT_LOGO_SIDE_LIGHT;
   return {
+    logoSideLight: {
+      color: sideLight.color ? normalizeColor(sideLight.color, logoColor) : null,
+      intensity: clampNumber(sideLight.intensity ?? DEFAULT_LOGO_SIDE_LIGHT.intensity, 0, 4, 0.01),
+      bandIntensity: clampNumber(sideLight.bandIntensity ?? DEFAULT_LOGO_SIDE_LIGHT.bandIntensity, 0, 4, 0.01),
+      bandWidth: clampNumber(sideLight.bandWidth ?? DEFAULT_LOGO_SIDE_LIGHT.bandWidth, 0.001, 0.1, 0.001),
+      bandHeight: clampNumber(sideLight.bandHeight ?? DEFAULT_LOGO_SIDE_LIGHT.bandHeight, 0.02, 0.24, 0.001),
+      rimIntensity: clampNumber(sideLight.rimIntensity ?? DEFAULT_LOGO_SIDE_LIGHT.rimIntensity, 0, 4, 0.01),
+      glowIntensity: clampNumber(sideLight.glowIntensity ?? DEFAULT_LOGO_SIDE_LIGHT.glowIntensity, 0, 4, 0.01),
+      glowSpread: clampNumber(sideLight.glowSpread ?? DEFAULT_LOGO_SIDE_LIGHT.glowSpread, 0.001, 1, 0.001),
+    },
     svgSource:
       typeof candidate.svgSource === "string" && candidate.svgSource.trim()
         ? candidate.svgSource.trim()
@@ -107,7 +143,7 @@ export function normalizeValues(candidate: Partial<ShaderValues>): ShaderValues 
     letterSpacing: clampNumber(candidate.letterSpacing ?? DEFAULT_VALUES.letterSpacing, -0.1, 0.5, 0.005),
     backgroundColor: normalizeColor(candidate.backgroundColor ?? DEFAULT_VALUES.backgroundColor, "#202A2D"),
     keyColor: normalizeColor(candidate.keyColor ?? DEFAULT_VALUES.keyColor, "#273438"),
-    logoColor: normalizeColor(candidate.logoColor ?? DEFAULT_VALUES.logoColor, "#ACB7AE"),
+    logoColor,
     legendColor: normalizeColor(candidate.legendColor ?? DEFAULT_VALUES.legendColor, "#ACB7AE"),
     roughness: clampNumber(candidate.roughness ?? DEFAULT_VALUES.roughness, 0.3, 0.85, 0.01),
     lightAngle: clampNumber(candidate.lightAngle ?? DEFAULT_VALUES.lightAngle, -180, 180, 1),

@@ -1,3 +1,5 @@
+import type { LogoSideLight } from "../lib/features/hero/shader-values";
+
 export const sectionIds = [
   "about",
   "github",
@@ -36,6 +38,7 @@ type PortfolioConfig = {
       legendScale: number;
       letterSpacing: number;
       roughness: number;
+      logoSideLight: LogoSideLight;
       lightAngle: number;
       lightElevation: number;
       lightIntensity: number;
@@ -79,12 +82,22 @@ export const portfolio: PortfolioConfig = {
       legendScale: 1.6, // [0.5, 1.6]
       letterSpacing: 0.05, // [-0.1, 0.5] em, step 0.005
       roughness: 0.5, // [0.3, 0.85]
-      lightAngle: 10, // [-180, 180] degrees
+      logoSideLight: {
+        color: null, // Uses the logo color from the active theme. Set to "#RRGGBB" to override.
+        intensity: 2, // [0, 4] overall side light multiplier
+        bandIntensity: 3.19, // [0, 4] brightness of the thin line on both logo keys
+        bandWidth: 0.001, // [0.001, 0.1] full line width in scene units
+        bandHeight: 0.157, // [0.02, 0.24] line height on the resting key in scene units
+        rimIntensity: 1.65, // [0, 4] brightness of the rim around the main logo key
+        glowIntensity: 0.56, // [0, 4] brightness of the light cast by the main logo key
+        glowSpread: 0.1, // [0.001, 1] horizontal distance where the glow falls to half brightness
+      },
+      lightAngle: 20, // [-180, 180] degrees
       lightElevation: 35, // [10, 85] degrees
       lightIntensity: 1.5, // [0, 3]
-      lightSize: 2, // [0.25, 3]
+      lightSize: 3, // [0.25, 3]
       environmentRotation: 0, // [-180, 180] degrees
-      environmentIntensity: 0.42, // [0, 3]
+      environmentIntensity: 1.0, // [0, 3]
       exposure: 1, // [0, 2]
       interactive: true,
       sound: {

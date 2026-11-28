@@ -36,6 +36,14 @@ struct KeycapLogoUniforms {
   uExposure: f32,
   uPressedKey: vec2<f32>,
   uPress: f32,
+  uSideLightColor: vec4<f32>,
+  uSideLightIntensity: f32,
+  uSideLightBandIntensity: f32,
+  uSideLightBandWidth: f32,
+  uSideLightBandHeight: f32,
+  uSideLightRimIntensity: f32,
+  uSideLightGlowIntensity: f32,
+  uSideLightGlowSpread: f32,
   uBacklight: f32,
   uRenderResolution: vec2<f32>,
   uPixelRatio: f32,
@@ -116,7 +124,7 @@ fn keyDepression(cell: vec2<f32>) -> f32 {
   return (1.0 - step(0.5, length(cell - keycapLogoUniforms.uPressedKey))) * keycapLogoUniforms.uPress * 0.10;
 }
 fn keyBacklight(cell: vec2<f32>) -> f32 {
-  return select(1.0, keycapLogoUniforms.uBacklight, all(cell == keycapLogoUniforms.uPressedKey));
+  return keycapLogoUniforms.uSideLightIntensity * select(1.0, keycapLogoUniforms.uBacklight, all(cell == keycapLogoUniforms.uPressedKey));
 }
 struct KeyData { bounds: vec4<f32>, identity: vec2<f32>, logo: f32, sensor: f32, }
 struct KeyHit { distance: f32, key: KeyData, }
@@ -317,10 +325,6 @@ fn shade(position: vec3<f32>, ro: vec3<f32>, aa: f32) -> vec3<f32> {
   var grain: f32 = (coarse.x - 0.5) * 0.055 * filterA + (fine.x - 0.5) * 0.025 * filterB;
   var body: vec3<f32> = keycapLogoUniforms.uKeyColor.rgb * (1.0 + grain);
   var color: vec3<f32> = plastic(p, n, v, body, keycapLogoUniforms.uRoughness, shadow, ao);
-  // A recessed light guide follows the sidewall below the bevel of each cap.
-  let band = 1.0 - smoothstep(0.004, 0.004 + aa, abs(restY - 0.157));
-  let facing = max(dot(geometric.xz, vec2<f32>(-0.60, 0.80)), 0.0);
-  color += keycapLogoUniforms.uLogoColor.rgb * (0.19 * band * facing * ao * keyBacklight(cell));
   if (key.sensor > 0.5) {
     var radius: f32 = length(local);
     var disk: f32 = (1.0 - smoothstep(0.64 - aa, 0.64 + aa, radius)) * topFace;
@@ -334,6 +338,11 @@ fn shade(position: vec3<f32>, ro: vec3<f32>, aa: f32) -> vec3<f32> {
     color = mix(color, legend, coverage);
   }
   if (central > 0.5) {
+    // A recessed light guide follows the sidewall below the bevel of the logo key.
+    let halfWidth = 0.5 * keycapLogoUniforms.uSideLightBandWidth;
+    let band = 1.0 - smoothstep(halfWidth, halfWidth + aa, abs(restY - keycapLogoUniforms.uSideLightBandHeight));
+    let facing = max(dot(geometric.xz, vec2<f32>(-0.60, 0.80)), 0.0);
+    color += keycapLogoUniforms.uSideLightColor.rgb * (keycapLogoUniforms.uSideLightBandIntensity * band * facing * ao * keyBacklight(cell));
     let logoScale = 1.20 * keycapLogoUniforms.uLogoScale;
     let uv = (p.xz - key.bounds.xy) / logoScale + vec2<f32>(0.5);
     let distanceToInk = sampleSvgField(uv).x;
@@ -359,9 +368,10 @@ fn logoBacklight(p: vec3<f32>) -> vec3<f32> {
   let edge = abs(rectangle(p.xz - key.bounds.xy, key.bounds.zw, 0.18));
   let height = max(p.y - 0.02, 0.0);
   let strip = exp2(-42.0 * edge - 54.0 * abs(height - 0.064));
-  let spill = exp2(-10.0 * edge - 15.0 * height);
-  let violet = keycapLogoUniforms.uLogoColor.rgb;
-  return keyBacklight(key.identity) * (1.65 * strip * mix(violet, vec3<f32>(1.0), 0.15) + 0.56 * spill * violet);
+  let spill = exp2(-(edge + 1.5 * height) / keycapLogoUniforms.uSideLightGlowSpread);
+  let tint = keycapLogoUniforms.uSideLightColor.rgb;
+  return keyBacklight(key.identity) * (keycapLogoUniforms.uSideLightRimIntensity * strip * mix(tint, vec3<f32>(1.0), 0.15)
+    + keycapLogoUniforms.uSideLightGlowIntensity * spill * tint);
 }
 
 fn render(uv: vec2<f32>) -> vec3<f32> {

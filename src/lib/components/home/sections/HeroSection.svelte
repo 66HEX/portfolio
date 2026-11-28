@@ -108,6 +108,7 @@
                 legendScale={portfolio.hero.shader.legendScale}
                 letterSpacing={portfolio.hero.shader.letterSpacing}
                 {...keycapColors}
+                logoSideLight={portfolio.hero.shader.logoSideLight}
                 roughness={portfolio.hero.shader.roughness}
                 lightAngle={portfolio.hero.shader.lightAngle}
                 lightElevation={portfolio.hero.shader.lightElevation}

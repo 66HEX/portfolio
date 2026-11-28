@@ -8,6 +8,7 @@ import { DOMParser } from "@xmldom/xmldom";
 import { KEYBOARD_LAYOUT } from "./keyboard-layout";
 import {
   clampNumber,
+  DEFAULT_LOGO_SIDE_LIGHT,
   normalizeTextFont,
   type ShaderFontSource,
   type ShaderValues,
@@ -854,6 +855,14 @@ function createUniformResources() {
     uExposure: { value: 1, type: "f32" },
     uPressedKey: { value: [999, 999], type: "vec2<f32>" },
     uPress: { value: 0, type: "f32" },
+    uSideLightColor: { value: toLinearRgba("#ACB7AE"), type: "vec4<f32>" },
+    uSideLightIntensity: { value: DEFAULT_LOGO_SIDE_LIGHT.intensity, type: "f32" },
+    uSideLightBandIntensity: { value: DEFAULT_LOGO_SIDE_LIGHT.bandIntensity, type: "f32" },
+    uSideLightBandWidth: { value: DEFAULT_LOGO_SIDE_LIGHT.bandWidth, type: "f32" },
+    uSideLightBandHeight: { value: DEFAULT_LOGO_SIDE_LIGHT.bandHeight, type: "f32" },
+    uSideLightRimIntensity: { value: DEFAULT_LOGO_SIDE_LIGHT.rimIntensity, type: "f32" },
+    uSideLightGlowIntensity: { value: DEFAULT_LOGO_SIDE_LIGHT.glowIntensity, type: "f32" },
+    uSideLightGlowSpread: { value: DEFAULT_LOGO_SIDE_LIGHT.glowSpread, type: "f32" },
     uBacklight: { value: 1, type: "f32" },
     uRenderResolution: { value: [1, 1], type: "vec2<f32>" },
     uPixelRatio: { value: 1, type: "f32" },
@@ -872,6 +881,15 @@ function applyValues(uniforms: Record<string, unknown>, values: ShaderValues): v
   uniforms["uBackgroundColor"] = toLinearRgba(values.backgroundColor);
   uniforms["uKeyColor"] = toLinearRgba(values.keyColor);
   uniforms["uLogoColor"] = toLinearRgba(values.logoColor);
+  const sideLight = values.logoSideLight;
+  uniforms["uSideLightColor"] = toLinearRgba(sideLight.color ?? values.logoColor);
+  uniforms["uSideLightIntensity"] = sideLight.intensity;
+  uniforms["uSideLightBandIntensity"] = sideLight.bandIntensity;
+  uniforms["uSideLightBandWidth"] = sideLight.bandWidth;
+  uniforms["uSideLightBandHeight"] = sideLight.bandHeight;
+  uniforms["uSideLightRimIntensity"] = sideLight.rimIntensity;
+  uniforms["uSideLightGlowIntensity"] = sideLight.glowIntensity;
+  uniforms["uSideLightGlowSpread"] = sideLight.glowSpread;
   uniforms["uLegendColor"] = toLinearRgba(values.legendColor);
   uniforms["uRoughness"] = values.roughness;
   uniforms["uLightAngle"] = values.lightAngle;
