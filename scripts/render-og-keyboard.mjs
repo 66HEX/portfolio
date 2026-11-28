@@ -2,7 +2,6 @@
  * Capture the existing homepage shader with an OG-specific camera and soft mask.
  * Start `pnpm dev`, then run:
  * node scripts/render-og-keyboard.mjs [absolute path to playwright/index.mjs]
- * The original Blender asset and its render script are kept as an alternative.
  */
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
@@ -70,32 +69,27 @@ try {
 
   // Composite in floating point before the ONLY quantization step. Rounding an
   // alpha mask first creates bands that survive even in lossless PNGs.
-  for (const { filename, opacity } of [
-    { filename: "keyboard-studio.png", opacity: 1 },
-    { filename: "keyboard-studio-article.png", opacity: 0.65 },
-  ]) {
-    const pixels = Buffer.alloc(width * height * 3);
-    let seed = 0x6a09e667;
-    for (let pixel = 0; pixel < width * height; pixel++) {
-      // Deterministic stochastic rounding: less than one code value of error,
-      // shared across RGB to avoid colored speckles. No decorative grain.
-      seed ^= seed << 13;
-      seed ^= seed >>> 17;
-      seed ^= seed << 5;
-      const threshold = (seed >>> 0) / 4294967296;
-      const alpha = mask[pixel] * opacity;
-      for (let channel = 0; channel < 3; channel++) {
-        const index = pixel * 3 + channel;
-        const value = background[channel] + (source[index] - background[channel]) * alpha;
-        pixels[index] = Math.max(0, Math.min(255, Math.floor(value + threshold)));
-      }
+  const pixels = Buffer.alloc(width * height * 3);
+  let seed = 0x6a09e667;
+  for (let pixel = 0; pixel < width * height; pixel++) {
+    // Deterministic stochastic rounding: less than one code value of error,
+    // shared across RGB to avoid colored speckles. No decorative grain.
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    const threshold = (seed >>> 0) / 4294967296;
+    const alpha = mask[pixel];
+    for (let channel = 0; channel < 3; channel++) {
+      const index = pixel * 3 + channel;
+      const value = background[channel] + (source[index] - background[channel]) * alpha;
+      pixels[index] = Math.max(0, Math.min(255, Math.floor(value + threshold)));
     }
-    const destination = new URL(`../src/lib/seo/assets/${filename}`, import.meta.url);
-    await sharp(pixels, { raw: { width, height, channels: 3 } })
-      .png()
-      .toFile(destination.pathname);
-    console.log(`Rendered ${destination.pathname}`);
   }
+  const destination = new URL("../src/lib/seo/assets/keyboard-studio.png", import.meta.url);
+  await sharp(pixels, { raw: { width, height, channels: 3 } })
+    .png()
+    .toFile(destination.pathname);
+  console.log(`Rendered ${destination.pathname}`);
 } finally {
   await browser.close();
 }

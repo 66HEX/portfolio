@@ -1,6 +1,6 @@
 import ImageResponse from "@takumi-rs/image-response";
 import { readFile } from "node:fs/promises";
-import { ogArtwork, ogArticleArtwork, ogBrandMark } from "$lib/seo/og-artwork";
+import { ogArtwork, ogBrandMark } from "$lib/seo/og-artwork";
 import { ogThemeColors as colors } from "$lib/seo/og-theme";
 
 export const OG_WIDTH = 1200;
@@ -64,7 +64,7 @@ const createComponent = ({ title, description, category = "Writing", kind = "por
       },
     },
     el("img", {
-      src: isArticle ? ogArticleArtwork : ogArtwork,
+      src: ogArtwork,
       alt: "",
       width: OG_WIDTH,
       height: OG_HEIGHT,
