@@ -3,8 +3,37 @@
   role="tooltip"
   id="portfolio-link-tooltip"
   hidden
-  class="bg-foreground text-background pointer-events-none fixed z-50 w-max max-w-[min(20rem,95vw)] rounded-md px-3 py-1.5 text-xs"
-></portfolio-link-tooltip>
+  class="bg-foreground text-background pointer-events-none fixed z-50 w-max max-w-[min(20rem,95vw)] rounded-md px-3 py-1.5 text-xs data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-[side=top]:slide-in-from-bottom-2 data-[side=bottom]:slide-in-from-top-2"
+>
+  <span data-label></span>
+  <span
+    data-arrow
+    aria-hidden="true"
+    class="bg-foreground absolute size-2.5 -translate-x-1/2 rotate-45 rounded-[2px]"
+  ></span>
+</portfolio-link-tooltip>
+
+<style>
+  [data-arrow] {
+    left: var(--arrow-x);
+  }
+
+  [data-side="top"] {
+    transform-origin: var(--arrow-x) calc(100% + var(--arrow-size));
+  }
+
+  [data-side="top"] [data-arrow] {
+    top: calc(100% - var(--spacing) * 1.5);
+  }
+
+  [data-side="bottom"] {
+    transform-origin: var(--arrow-x) calc(0px - var(--arrow-size));
+  }
+
+  [data-side="bottom"] [data-arrow] {
+    bottom: calc(100% - var(--spacing) * 1.5);
+  }
+</style>
 
 <script>
   class LinkTooltip extends HTMLElement {
@@ -15,26 +44,38 @@
       this.listeners = listeners;
       const { signal } = listeners;
       const hover = matchMedia("(hover: hover) and (pointer: fine)");
+      const label = this.querySelector<HTMLElement>("[data-label]")!;
+      const arrow = this.querySelector<HTMLElement>("[data-arrow]")!;
       let active: HTMLElement | null = null;
       let timer: number | undefined;
 
       const position = () => {
-        if (!active || this.hidden) return;
+        if (!active || this.dataset.state !== "open") return;
         const box = active.getBoundingClientRect();
-        const left = Math.max(
-          4,
-          Math.min(box.x + (box.width - this.offsetWidth) / 2, innerWidth - this.offsetWidth - 4),
+        const center = box.left + box.width / 2;
+        const width = this.offsetWidth;
+        const left = Math.max(4, Math.min(center - width / 2, innerWidth - width - 4));
+        const arrowSize = arrow.offsetWidth;
+        const gap = arrowSize + 6;
+        const top = box.top - this.offsetHeight - gap;
+        this.dataset.side = top < 4 ? "bottom" : "top";
+        this.style.setProperty("--arrow-size", arrowSize + "px");
+        this.style.setProperty(
+          "--arrow-x",
+          Math.max(arrowSize / 2, Math.min(center - left, width - arrowSize / 2)) + "px",
         );
-        const top = box.top - this.offsetHeight - 6;
         this.style.left = left + "px";
-        this.style.top = (top < 4 ? box.bottom + 6 : top) + "px";
+        this.style.top = (top < 4 ? box.bottom + gap : top) + "px";
       };
 
       const hide = () => {
         clearTimeout(timer);
         active?.removeAttribute("aria-describedby");
         active = null;
-        this.hidden = true;
+        if (this.dataset.state === "open") {
+          this.dataset.state = "closed";
+          if (!this.getAnimations().length) this.hidden = true;
+        }
       };
       const show = (event: Event) => {
         const link = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-link-tooltip]") : null;
@@ -43,9 +84,10 @@
         active = link;
         timer = window.setTimeout(
           () => {
-            this.textContent = link.dataset.linkTooltip ?? "";
+            label.textContent = link.dataset.linkTooltip ?? "";
             link.setAttribute("aria-describedby", this.id);
             this.hidden = false;
+            this.dataset.state = "open";
             position();
           },
           event.type === "focusin" ? 0 : 300,
@@ -57,6 +99,14 @@
         hide();
       };
 
+      this.addEventListener(
+        "animationend",
+        (event) => {
+          if (event.target === this && event.animationName === "exit" && this.dataset.state === "closed")
+            this.hidden = true;
+        },
+        { signal },
+      );
       document.addEventListener("pointerover", show, { signal });
       document.addEventListener("pointerout", leave, { signal });
       document.addEventListener("focusin", show, { signal });
@@ -71,7 +121,14 @@
       document.addEventListener("pointerdown", hide, { signal });
       document.addEventListener("scroll", position, { signal, capture: true, passive: true });
       window.addEventListener("resize", position, { signal });
-      signal.addEventListener("abort", hide, { once: true });
+      signal.addEventListener(
+        "abort",
+        () => {
+          hide();
+          this.hidden = true;
+        },
+        { once: true },
+      );
     }
 
     disconnectedCallback() {
